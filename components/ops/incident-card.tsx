@@ -1,0 +1,28 @@
+"use client";
+import Link from "next/link";
+import { Clock, MapPin, Sparkles } from "lucide-react";
+import { CategoryChip, PriorityBadge, StatusBadge, DemoTag } from "@/components/ui/badge";
+import { timeAgo } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import type { Incident } from "@/lib/types";
+
+export function IncidentCard({ incident: i, selected, highlighted, onClick }: { incident: Incident; selected?: boolean; highlighted?: boolean; onClick?: () => void }) {
+  return (
+    <button onClick={onClick} className={cn("group w-full rounded-lg border p-3 text-left transition duration-200 hover:-translate-y-0.5 hover:border-fg/20", selected ? "border-brand/60 bg-brand/8" : "border-line bg-bg2/60", highlighted && "anim-highlight")}>
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex items-center gap-2"><span className="font-mono text-xs font-semibold">{i.ref}</span>{i.demo && <DemoTag />}</span>
+        <PriorityBadge priority={i.priority} />
+      </div>
+      <div className="mt-2 flex items-center justify-between gap-2"><CategoryChip category={i.category} /><StatusBadge status={i.status} /></div>
+      <p className="mt-2 line-clamp-2 text-xs text-muted">{i.aiSummary || i.description}</p>
+      <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-muted">
+        <span className="flex min-w-0 items-center gap-1"><MapPin className="h-3 w-3 shrink-0" /><span className="truncate">{i.locality}</span></span>
+        <span className="flex shrink-0 items-center gap-3 font-mono"><span className="flex items-center gap-1" title="AI priority confidence"><Sparkles className="h-3 w-3 text-brand" />{Math.round(i.aiConfidence * 100)}</span><span className="flex items-center gap-1"><Clock className="h-3 w-3" />{timeAgo(i.createdAt)}</span></span>
+      </div>
+    </button>
+  );
+}
+
+export function IncidentLink({ i }: { i: Incident }) {
+  return <Link href={`/incidents/${i.ref}`} className="font-mono text-xs font-semibold text-brand hover:underline">{i.ref}</Link>;
+}

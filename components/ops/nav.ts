@@ -1,0 +1,15 @@
+import { LayoutDashboard, Map, List, Brain, Truck, UsersRound, HandHelping, BarChart3, History, Settings, UserCog } from "lucide-react";
+import type { Role } from "@/lib/types";
+
+import type { Key } from "@/lib/i18n";
+export const NAV: { section: Key; items: { href: string; label: Key; icon: typeof Map; roles?: Role[] }[] }[] = [
+  { section: "nav.overview", items: [{ href: "/command-center", label: "nav.commandCenter", icon: LayoutDashboard }, { href: "/map", label: "nav.liveMap", icon: Map }] },
+  { section: "nav.operations", items: [
+    { href: "/incidents", label: "nav.allIncidents", icon: List }, { href: "/ai", label: "nav.ai", icon: Brain }, { href: "/dispatch", label: "nav.dispatch", icon: Truck },
+    { href: "/teams", label: "nav.teams", icon: UsersRound }, { href: "/volunteers", label: "nav.volunteers", icon: HandHelping } ] },
+  { section: "nav.insights", items: [{ href: "/analytics", label: "nav.analytics", icon: BarChart3 }, { href: "/activity", label: "nav.activity", icon: History }] },
+  { section: "nav.system", items: [{ href: "/settings", label: "nav.settings", icon: Settings }, { href: "/users", label: "nav.users", icon: UserCog, roles: ["admin"] }] },
+];
+
+/** Everyday destinations stay visible; the rest live under "More". */
+export const MAIN = ["/command-center", "/incidents", "/map", "/dispatch", "/teams", "/volunteers"];
