@@ -7,6 +7,9 @@
 [build.environment]
   NODE_VERSION = "22"
   NEXT_TELEMETRY_DISABLED = "1"
+  # NEXT_PUBLIC_* values are public by design (built into the browser bundle; data is protected by Supabase RLS).
+  # Exclude only these from Netlify's secret scan — RESQ_SESSION_SECRET and everything else is still scanned.
+  SECRETS_SCAN_OMIT_KEYS = "NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
 
 # Set these in Netlify → Site configuration → Environment variables (not in this file):
 #   NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, RESQ_SESSION_SECRET
