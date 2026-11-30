@@ -5,6 +5,7 @@ import { Siren } from "lucide-react";
 import { useT } from "@/lib/i18n/provider";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { A11yMenu } from "@/components/A11yMenu";
 
 export function PublicHeader() {
   const { t } = useT();
@@ -16,10 +17,10 @@ export function PublicHeader() {
           <span className="text-[15px] font-bold tracking-wide">RESQ</span>
         </LogoLink>
         <nav className="flex items-center gap-1 text-sm">
-          <Link href="/track" className="hidden rounded-lg px-3 py-2 text-muted transition hover:bg-fg/5 hover:text-fg sm:block">{t("nav.track")}</Link>
-          <Link href="/volunteer/register" className="hidden rounded-lg px-3 py-2 text-muted transition hover:bg-fg/5 hover:text-fg md:block">{t("nav.volunteer")}</Link>
-          <LanguageSwitcher /><ThemeToggle />
-          <Link href="/login" className="rounded-lg border border-line px-3 py-2 transition hover:bg-fg/5">{t("nav.staff")}</Link>
+          <Link href="/help" className="hidden rounded-lg px-3 py-2 text-muted transition hover:bg-fg/5 hover:text-fg sm:block">{t("help.nav")}</Link>
+          <Link href="/track" className="hidden rounded-lg px-3 py-2 text-muted transition hover:bg-fg/5 hover:text-fg md:block">{t("nav.track")}</Link>
+          <LanguageSwitcher /><A11yMenu /><ThemeToggle />
+          <Link href="/login" className="hidden rounded-lg border border-line px-3 py-2 transition hover:bg-fg/5 sm:block">{t("nav.staff")}</Link>
         </nav>
       </div>
     </header>

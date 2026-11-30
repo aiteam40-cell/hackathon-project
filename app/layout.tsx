@@ -6,6 +6,8 @@ import { ThemeProvider } from "@/lib/theme";
 import { THEME_COOKIE, type Theme } from "@/lib/theme-const";
 import { I18nProvider } from "@/lib/i18n/provider";
 import { LANG_COOKIE, isLang, type Lang } from "@/lib/i18n";
+import { A11yProvider } from "@/lib/a11y";
+import { A11Y_COOKIE, parseA11y } from "@/lib/a11y-const";
 import "./globals.css";
 
 const sans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -25,10 +27,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const c = (await cookies()).get(LANG_COOKIE)?.value;
   const lang: Lang = isLang(c) ? c : "en";
   const theme: Theme = (await cookies()).get(THEME_COOKIE)?.value === "dark" ? "dark" : "light";
+  const a11y = parseA11y((await cookies()).get(A11Y_COOKIE)?.value);
   return (
-    <html lang={lang} data-theme={theme} suppressHydrationWarning className={`${sans.variable} ${mono.variable} ${deva.variable} ${knda.variable} ${taml.variable} ${telu.variable}`}>
+    <html lang={lang} data-theme={theme} data-text={a11y.text} data-contrast={a11y.contrast ? "high" : "normal"} data-motion={a11y.motion ? "reduce" : "normal"} suppressHydrationWarning className={`${sans.variable} ${mono.variable} ${deva.variable} ${knda.variable} ${taml.variable} ${telu.variable}`}>
       <body className="min-h-screen bg-bg text-fg">
-        <ThemeProvider initial={theme}><I18nProvider initial={lang}>{children}<AppToaster /></I18nProvider></ThemeProvider>
+        <ThemeProvider initial={theme}><I18nProvider initial={lang}><A11yProvider initial={a11y}>{children}<AppToaster /></A11yProvider></I18nProvider></ThemeProvider>
       </body>
     </html>
   );

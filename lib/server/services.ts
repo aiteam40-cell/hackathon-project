@@ -3,10 +3,12 @@ import { randomUUID } from "node:crypto";
 import { getDb, commit } from "./db";
 import { ApiError } from "./http";
 import { analyze, aiConfigured } from "../ai/claude";
-import { classifyRules } from "../ai/rules";
+import { classifyRules, inferCategory } from "../ai/rules";
 import { findDuplicates } from "../ai/duplicates";
 import { haversineM } from "../geo";
-import { ACTIVE_STATUSES, CATEGORIES, RESOURCE_TYPES } from "../constants";
+import { nearestArea } from "../areas";
+import { sourceHash } from "./areaEvents";
+import { ACTIVE_STATUSES, CATEGORIES, RESOURCE_TYPES, STATUS_RANK, priorityFromUrgency, urgencyOf } from "../constants";
 import type {
   Assignment, AssignmentStatus, Category, DuplicateStatus, Incident, IncidentStatus, Notification, Priority, Resource, SessionUser,
   Settings, Volunteer, VolunteerAssignment,
@@ -34,31 +36,57 @@ export function findIncident(idOrRef: string): Incident {
   return i;
 }
 const touch = (i: Incident) => { i.updatedAt = nowIso(); };
+const label = (s: IncidentStatus) => ({ reported: "new", triaged: "reviewed", dispatched: "assigned", en_route: "en route", in_progress: "on scene", resolved: "resolved", merged: "merged" })[s];
 
 // ───────────────────────── Reporting ─────────────────────────
 export function createIncident(input: ReportInput, ip: string) {
   const db = getDb();
   const created = nowIso();
-  const analysis = classifyRules({ category: input.category as Category, description: input.description, affected: input.affected, reportedSeverity: input.reportedSeverity, locality: input.locality, anonymous: input.anonymous, hasContact: Boolean(input.reporterContact), hasPhoto: Boolean(input.attachmentIds?.length) });
+  // Voice-first reports may arrive without a typed category or text (PRD §6.1): infer what we can, never block the report.
+  const voice = input.inputMode === "voice";
+  const sos = input.inputMode === "sos"; // silent SOS: the reporter could not speak or type safely
+  const description = sos ? "Silent SOS — the reporter could not speak or type safely. Location only; treat as urgent and verify carefully."
+    : input.description?.trim() || (voice ? "Voice report — audio attached. Automatic transcription was unavailable; listen to the recording." : "");
+  if (description.length < 3) throw new ApiError(400, "Please describe what is happening, or record a voice message.");
+  const category = (input.category || inferCategory(description) || "other") as Category;
+  const area = nearestArea(input.lat, input.lng);
+  const locality = input.locality?.trim() || (area ? `Near ${area}` : `Near ${input.lat.toFixed(4)}, ${input.lng.toFixed(4)}`);
+  const unscored = voice && !input.description?.trim(); // PRD §7: no text to analyse → save it, mark unscored, flag for a coordinator
+  const analysis = classifyRules({ category: category, description, affected: input.affected, reportedSeverity: input.reportedSeverity, locality, anonymous: input.anonymous, hasContact: Boolean(input.reporterContact), hasPhoto: Boolean(input.attachmentIds?.length) });
+  if (sos) Object.assign(analysis, { urgency: 8, priority: "P0", confidence: 0, summary: "Silent SOS — location only, reporter could not talk", reasoning: "Silent SOS: the reporter chose to send only their location because they could not speak or type safely. Treated as urgent until a coordinator verifies it.", factors: ["Silent SOS — unscored, treated as urgent"], missing: ["Nature of the emergency is unknown — do not call the reporter if they may be in danger"] });
+  else if (unscored) Object.assign(analysis, { urgency: 6, priority: "P1", confidence: 0, summary: "Voice report without transcript — listen to the recording", reasoning: "Unscored: no transcript was available, so the AI could not assess this report. It is placed high in the queue until a coordinator listens to the audio and sets the urgency.", factors: ["Unscored — awaiting coordinator review"] });
   const inc: Incident = {
-    id: id(), ref: `RQ-${db.nextRef++}`, category: input.category as Category, description: input.description, locality: input.locality, address: input.locality,
+    id: id(), ref: `RQ-${db.nextRef++}`, category: category, description, locality, address: locality,
     lat: input.lat, lng: input.lng, affected: input.affected, reportedSeverity: input.reportedSeverity as 1 | 2 | 3 | 4, status: "reported",
-    priority: analysis.priority, aiConfidence: analysis.confidence, aiReasoning: analysis.reasoning, aiFactors: analysis.factors, aiActions: analysis.actions,
+    priority: analysis.priority, urgency: analysis.urgency, inputMode: sos ? "sos" : voice ? "voice" : "text", aiConfidence: analysis.confidence, aiReasoning: analysis.reasoning, aiFactors: analysis.factors, aiActions: analysis.actions,
     aiSummary: analysis.summary, aiSource: "rules", anonymous: input.anonymous,
     aiMissing: analysis.missing, aiTeams: analysis.teams, aiSuggestedCategory: analysis.suggestedCategory, verification: "unverified", reportLang: input.lang,
     reporterName: input.anonymous ? undefined : input.reporterName || undefined, reporterContact: input.anonymous ? undefined : input.reporterContact || undefined,
-    createdAt: created, updatedAt: created, demo: false,
+    createdAt: created, updatedAt: created, demo: false, sourceHash: sourceHash(ip),
   };
   db.incidents.push(inc);
   for (const aid of input.attachmentIds ?? []) {
     const a = db.attachments.find((x) => x.id === aid && !x.incidentId);
     if (a) a.incidentId = inc.id;
   }
-  timeline(inc.id, "reported", `Report received via public form${inc.anonymous ? " (anonymous)" : ""}`, "Public reporter");
-  timeline(inc.id, "ai", `Rule-based analysis: ${analysis.priority} (${Math.round(analysis.confidence * 100)}% confidence)`, "RESQ Intelligence");
+  timeline(inc.id, "reported", `${sos ? "Silent SOS" : voice ? "Voice report" : "Report"} received via public form${inc.anonymous ? " (anonymous)" : ""}${input.lang && input.lang !== "en" ? ` · language: ${input.lang}` : ""}`, "Public reporter");
+  timeline(inc.id, "ai", `AI scored urgency ${analysis.urgency}/10 · ${CATEGORIES[inc.category].label} · needs ${analysis.teams.map((t) => RESOURCE_TYPES[t].label.toLowerCase()).join(", ") || "review"} (${Math.round(analysis.confidence * 100)}% confidence)`, "RESQ Intelligence");
 
   const actives = db.incidents.filter((o) => o.id !== inc.id && ACTIVE_STATUSES.includes(o.status));
   const dups = findDuplicates(inc, actives, db.settings);
+  // PRD §6.3: a confident match is attached to the existing incident automatically; coordinators can split it again.
+  const top = dups[0];
+  const autoAt = db.settings.autoMergeThreshold ?? 0.7;
+  if (top && top.score >= autoAt && !sos) { // a silent SOS is never folded into another incident
+    const older = db.incidents.find((x) => x.id === top.otherId)!;
+    const pair = { id: id(), incidentId: inc.id, otherId: older.id, score: top.score, distanceM: top.distanceM, timeDiffMin: top.timeDiffMin, matches: top.matches, status: "pending" as const, createdAt: created };
+    db.duplicates.push(pair);
+    mergePair(pair, inc, older, { name: "RESQ Intelligence", role: "system", id: "system" }, true);
+    notify({ audience: "ops", title: "Duplicate report merged", body: `${inc.ref} attached to ${older.ref} (${Math.round(top.score * 100)}% match) — split it if this is wrong`, level: "info", incidentId: older.id });
+    audit({ name: "Public reporter", role: "reporter", id: "public" }, "incident.create", "incident", inc.ref, `Report submitted; auto-merged into ${older.ref}`);
+    commit("incident:new", { incidentId: older.id, priority: older.priority });
+    return { id: inc.id, ref: inc.ref, priority: older.priority, duplicatesFound: dups.length, mergedInto: older.ref };
+  }
   for (const d of dups) {
     db.duplicates.push({ id: id(), incidentId: inc.id, otherId: d.otherId, score: d.score, distanceM: d.distanceM, timeDiffMin: d.timeDiffMin, matches: d.matches, status: "pending", createdAt: created });
     const o = db.incidents.find((x) => x.id === d.otherId)!;
@@ -68,7 +96,7 @@ export function createIncident(input: ReportInput, ip: string) {
   }
   notify({
     audience: "ops", title: inc.priority === "P0" ? "Critical incident reported" : "New incident reported",
-    body: `${inc.ref} · ${CATEGORIES[inc.category].label} at ${inc.locality} — ${inc.priority}`, level: inc.priority === "P0" ? "critical" : "info", incidentId: inc.id,
+    body: `${inc.ref} · ${CATEGORIES[inc.category].label} at ${inc.locality} — urgency ${analysis.urgency}/10`, level: inc.priority === "P0" ? "critical" : "info", incidentId: inc.id,
   });
   audit({ name: "Public reporter", role: "reporter", id: "public" }, "incident.create", "incident", inc.ref, `Report submitted from ${ip === "local" ? "local" : "client"}`);
   commit("incident:new", { incidentId: inc.id, priority: inc.priority });
@@ -90,11 +118,11 @@ async function upgradeAnalysis(incidentId: string) {
 }
 
 function applyAnalysis(inc: Incident, a: Awaited<ReturnType<typeof analyze>>, actor: Actor) {
-  if (!inc.priorityOverridden) inc.priority = a.priority;
+  if (!inc.priorityOverridden) { inc.priority = a.priority; inc.urgency = a.urgency; }
   inc.aiConfidence = a.confidence; inc.aiReasoning = a.reasoning; inc.aiFactors = a.factors; inc.aiActions = a.actions; inc.aiSummary = a.summary; inc.aiSource = a.source;
   inc.aiMissing = a.missing; inc.aiTeams = a.teams; inc.aiSuggestedCategory = a.suggestedCategory;
   touch(inc);
-  timeline(inc.id, "ai", `${a.source === "claude" ? "Claude" : "Rule-based"} analysis: ${a.priority} (${Math.round(a.confidence * 100)}% confidence)${inc.priorityOverridden ? " — priority held (manual override)" : ""}`, actor.name);
+  timeline(inc.id, "ai", `${a.source === "claude" ? "Claude" : "Rule-based"} analysis: urgency ${a.urgency}/10 (${Math.round(a.confidence * 100)}% confidence)${inc.priorityOverridden ? " — coordinator's score kept (manual override)" : ""}`, actor.name);
 }
 
 export async function reanalyze(incidentId: string, actor: Actor) {
@@ -107,17 +135,26 @@ export async function reanalyze(incidentId: string, actor: Actor) {
 }
 
 export function trackByRef(ref: string) {
-  const inc = getDb().incidents.find((x) => x.ref.toLowerCase() === ref.trim().toLowerCase());
+  let inc = getDb().incidents.find((x) => x.ref.toLowerCase() === ref.trim().toLowerCase());
   if (!inc) throw new ApiError(404, "No report found with that reference");
+  const asked = inc.ref;
+  if (inc.status === "merged" && inc.mergedInto) inc = getDb().incidents.find((x) => x.id === inc!.mergedInto) ?? inc; // show the live incident the report joined
   const events = getDb().timeline.filter((t) => t.incidentId === inc.id && ["reported", "status", "assignment", "resolved", "merge"].includes(t.type)).map((t) => ({
     at: t.createdAt,
     text: t.type === "reported" ? "Report received" : t.type === "assignment" ? "A response resource has been assigned by coordinators" : t.type === "resolved" ? "Marked resolved by coordinators" : t.type === "merge" ? "Linked with another report of the same incident" : t.message.replace(/ by .*/, ""),
   }));
-  return { ref: inc.ref, category: CATEGORIES[inc.category].label, locality: inc.locality, status: inc.status, createdAt: inc.createdAt, updatedAt: inc.updatedAt, events };
+  const helpers = getDb().assignments.filter((a) => a.incidentId === inc!.id && ["assigned", "en_route", "on_scene"].includes(a.status)).length
+    + getDb().volunteerAssignments.filter((t) => t.incidentId === inc!.id && ["accepted", "in_progress", "on_scene"].includes(t.status)).length;
+  const ae = inc.areaEventId ? (getDb().areaEvents ?? []).find((e) => e.id === inc!.areaEventId && e.status === "confirmed") : undefined;
+  const area = ae ? { ref: ae.ref, label: ae.label, areaName: ae.areaName, reports: ae.incidentIds.length } : undefined;
+  return { area, ref: asked, incidentRef: inc.ref, merged: asked !== inc.ref, categoryKey: inc.category, category: CATEGORIES[inc.category].label, locality: inc.locality, status: inc.status, helpers, createdAt: inc.createdAt, updatedAt: inc.updatedAt, events };
 }
 
 // ───────────────────────── Incident management ─────────────────────────
-const NEXT_STATUS: IncidentStatus[] = ["reported", "triaged", "dispatched", "in_progress", "resolved"];
+const NEXT_STATUS: IncidentStatus[] = ["reported", "triaged", "dispatched", "en_route", "in_progress", "resolved"];
+
+/** Moves an incident forward only (never backwards) when responders report progress. */
+function advance(inc: Incident, to: IncidentStatus) { if (STATUS_RANK[to] > STATUS_RANK[inc.status] && ACTIVE_STATUSES.includes(inc.status)) inc.status = to; }
 
 export function setStatus(incidentId: string, status: IncidentStatus, actor: Actor) {
   const inc = findIncident(incidentId);
@@ -127,7 +164,7 @@ export function setStatus(incidentId: string, status: IncidentStatus, actor: Act
   if (status === "resolved") return resolve(incidentId, actor);
   const was = inc.status;
   inc.status = status; inc.resolvedAt = undefined; touch(inc);
-  timeline(inc.id, "status", `Status changed ${was.replace("_", " ")} → ${status.replace("_", " ")}`, actor.name);
+  timeline(inc.id, "status", `Status changed ${label(was)} → ${label(status)}`, actor.name);
   audit(actor, "incident.status", "incident", inc.ref, `${was} → ${status}`);
   commit("incident:status", { incidentId: inc.id });
 }
@@ -144,21 +181,23 @@ export function resolve(incidentId: string, actor: Actor, note?: string) {
     if (r) { r.status = "available"; r.assignedIncidentId = undefined; r.lastUpdate = nowIso(); }
   }
   for (const t of db.volunteerAssignments.filter((x) => x.incidentId === inc.id && x.status === "open")) { t.status = "declined"; t.updatedAt = nowIso(); }
-  timeline(inc.id, "resolved", `Incident resolved${note ? ` — ${note}` : ""} (was ${was.replace("_", " ")})`, actor.name);
+  timeline(inc.id, "resolved", `Incident resolved${note ? ` — ${note}` : ""} (was ${label(was)})`, actor.name);
   audit(actor, "incident.resolve", "incident", inc.ref, note ?? "");
   notify({ audience: "ops", title: "Incident resolved", body: `${inc.ref} · ${CATEGORIES[inc.category].label} at ${inc.locality}`, level: "success", incidentId: inc.id });
   commit("incident:resolved", { incidentId: inc.id });
 }
 
-export function setPriority(incidentId: string, priority: Priority, reason: string, actor: Actor) {
+export function setPriority(incidentId: string, priority: Priority | undefined, reason: string, actor: Actor, urgency?: number) {
   const inc = findIncident(incidentId);
-  if (reason.trim().length < 5) throw new ApiError(400, "A reason of at least 5 characters is required to change priority");
-  if (inc.priority === priority) throw new ApiError(400, "Priority is already " + priority);
-  const was = inc.priority;
-  inc.priority = priority; inc.priorityOverridden = true; touch(inc);
-  timeline(inc.id, "priority", `Priority changed ${was} → ${priority}. Reason: ${reason.trim()}`, actor.name);
-  audit(actor, "incident.priority", "incident", inc.ref, `${was} → ${priority}: ${reason.trim()}`);
-  commit("incident:priority", { incidentId: inc.id, priority });
+  if (reason.trim().length < 5) throw new ApiError(400, "A reason of at least 5 characters is required to change the urgency score");
+  const u = urgency ?? (priority ? ({ P0: 9, P1: 7, P2: 5, P3: 2 } as const)[priority] : undefined);
+  if (!u || u < 1 || u > 10) throw new ApiError(400, "Urgency must be between 1 and 10");
+  const was = urgencyOf(inc);
+  if (was === u) throw new ApiError(400, `Urgency is already ${u}/10`);
+  inc.urgency = u; inc.priority = priorityFromUrgency(u); inc.priorityOverridden = true; touch(inc);
+  timeline(inc.id, "priority", `Urgency changed ${was}/10 → ${u}/10 by coordinator (overrides AI). Reason: ${reason.trim()}`, actor.name);
+  audit(actor, "incident.priority", "incident", inc.ref, `urgency ${was} → ${u}: ${reason.trim()}`);
+  commit("incident:priority", { incidentId: inc.id, priority: inc.priority });
 }
 
 export function addNote(incidentId: string, bodyText: string, actor: Actor) {
@@ -171,31 +210,55 @@ export function addNote(incidentId: string, bodyText: string, actor: Actor) {
   commit("incident:note", { incidentId: inc.id });
 }
 
+function mergePair(d: import("../types").DuplicatePair, newer: Incident, older: Incident, actor: Actor, auto: boolean) {
+  const db = getDb();
+  if (newer.status === "merged" || older.status === "merged") throw new ApiError(409, "One of these incidents is already merged");
+  newer.status = "merged"; newer.mergedInto = older.id; touch(newer);
+  older.affected = Math.max(older.affected, newer.affected);
+  if (urgencyOf(newer) > urgencyOf(older) && !older.priorityOverridden) { older.urgency = urgencyOf(newer); older.priority = priorityFromUrgency(older.urgency); }
+  touch(older);
+  for (const a of db.assignments.filter((x) => x.incidentId === newer.id && ["assigned", "en_route", "on_scene"].includes(x.status))) {
+    a.incidentId = older.id;
+    const r = db.resources.find((x) => x.id === a.resourceId); if (r) r.assignedIncidentId = older.id;
+  }
+  d.movedAttachments = db.attachments.filter((x) => x.incidentId === newer.id).map((x) => x.id);
+  for (const at of db.attachments.filter((x) => x.incidentId === newer.id)) at.incidentId = older.id;
+  for (const o of db.duplicates.filter((x) => x.id !== d.id && x.status === "pending" && (x.incidentId === newer.id || x.otherId === newer.id))) o.status = "separate";
+  const how = auto ? `automatically by AI (${Math.round(d.score * 100)}% match)` : "after human review";
+  timeline(newer.id, "merge", `Merged into ${older.ref} ${how}`, actor.name);
+  timeline(older.id, "merge", `${newer.ref} merged into this incident ${how}`, actor.name);
+  d.status = "merged"; d.auto = auto; d.reviewedBy = actor.name; d.reviewedAt = nowIso();
+}
+
 export function reviewDuplicate(dupId: string, action: "merge" | "separate" | "investigate", actor: Actor) {
   const db = getDb();
   const d = db.duplicates.find((x) => x.id === dupId);
   if (!d) throw new ApiError(404, "Duplicate suggestion not found");
   if (d.status === "merged") throw new ApiError(409, "Already merged");
   const newer = findIncident(d.incidentId); const older = findIncident(d.otherId);
-  const status: DuplicateStatus = action === "merge" ? "merged" : action === "separate" ? "separate" : "investigating";
-  if (action === "merge") {
-    if (newer.status === "merged" || older.status === "merged") throw new ApiError(409, "One of these incidents is already merged");
-    newer.status = "merged"; newer.mergedInto = older.id; touch(newer);
-    older.affected = Math.max(older.affected, newer.affected);
-    for (const a of db.assignments.filter((x) => x.incidentId === newer.id && ["assigned", "en_route", "on_scene"].includes(x.status))) {
-      a.incidentId = older.id;
-      const r = db.resources.find((x) => x.id === a.resourceId); if (r) r.assignedIncidentId = older.id;
-    }
-    for (const at of db.attachments.filter((x) => x.incidentId === newer.id)) at.incidentId = older.id;
-    for (const o of db.duplicates.filter((x) => x.id !== d.id && x.status === "pending" && (x.incidentId === newer.id || x.otherId === newer.id))) o.status = "separate";
-    timeline(newer.id, "merge", `Merged into ${older.ref} after human review`, actor.name);
-    timeline(older.id, "merge", `${newer.ref} merged into this incident after human review`, actor.name);
-  } else {
+  if (action === "merge") mergePair(d, newer, older, actor, false);
+  else {
     timeline(newer.id, "duplicate", `Duplicate review with ${older.ref}: ${action === "separate" ? "marked as separate incidents" : "needs further investigation"}`, actor.name);
+    d.status = action === "separate" ? "separate" : "investigating"; d.reviewedBy = actor.name; d.reviewedAt = nowIso();
   }
-  d.status = status; d.reviewedBy = actor.name; d.reviewedAt = nowIso();
   audit(actor, `duplicate.${action}`, "incident_duplicate", `${newer.ref}/${older.ref}`, `similarity ${Math.round(d.score * 100)}%`);
   commit("duplicate:review", { incidentId: older.id });
+}
+
+/** PRD §6.3: undo a merge (automatic or manual) and restore the report as its own incident. */
+export function splitIncident(incidentId: string, actor: Actor) {
+  const db = getDb();
+  const inc = findIncident(incidentId);
+  if (inc.status !== "merged" || !inc.mergedInto) throw new ApiError(409, "This report is not merged into another incident");
+  const primary = findIncident(inc.mergedInto);
+  const d = [...db.duplicates].reverse().find((x) => x.status === "merged" && x.incidentId === inc.id && x.otherId === primary.id);
+  for (const aid of d?.movedAttachments ?? []) { const at = db.attachments.find((x) => x.id === aid); if (at) at.incidentId = inc.id; }
+  inc.status = "reported"; inc.mergedInto = undefined; touch(inc);
+  if (d) { d.status = "separate"; d.reviewedBy = actor.name; d.reviewedAt = nowIso(); }
+  timeline(inc.id, "merge", `Split from ${primary.ref} — restored as a separate incident`, actor.name);
+  timeline(primary.id, "merge", `${inc.ref} split off into its own incident`, actor.name);
+  audit(actor, "incident.split", "incident", `${inc.ref}/${primary.ref}`, d?.auto ? "undo automatic merge" : "undo merge");
+  commit("incident:split", { incidentId: inc.id });
 }
 
 // ───────────────────────── Dispatch ─────────────────────────
@@ -235,8 +298,8 @@ export function setAssignmentStatus(assignmentId: string, status: AssignmentStat
   if (status === "completed" || status === "cancelled") { r.status = "available"; r.assignedIncidentId = undefined; }
   else r.status = status;
   r.lastUpdate = nowIso();
-  if (status === "on_scene") { if (inc.status === "dispatched") inc.status = "in_progress"; r.lat = inc.lat + 0.0003; r.lng = inc.lng + 0.0003; }
-  if (status === "en_route" && inc.status === "triaged") inc.status = "dispatched";
+  if (status === "on_scene") { advance(inc, "in_progress"); r.lat = inc.lat + 0.0003; r.lng = inc.lng + 0.0003; }
+  if (status === "en_route") advance(inc, "en_route");
   touch(inc);
   timeline(inc.id, "resource", `${r.name} is now ${status.replace("_", " ")}`, actor.name);
   if (status === "completed") {
@@ -308,7 +371,7 @@ export function eligibility(v: Volunteer, t: VolunteerAssignment): { ok: boolean
   return { ok: true };
 }
 
-export function volunteerTaskAction(user: SessionUser, taskId: string, action: "accept" | "decline" | "start" | "complete", note?: string) {
+export function volunteerTaskAction(user: SessionUser, taskId: string, action: "accept" | "decline" | "start" | "arrive" | "complete", note?: string) {
   const db = getDb();
   const v = ownVolunteer(user);
   const t = db.volunteerAssignments.find((x) => x.id === taskId);
@@ -320,6 +383,7 @@ export function volunteerTaskAction(user: SessionUser, taskId: string, action: "
     if (!open && !offeredToMe) throw new ApiError(409, "Task is no longer available");
     const e = eligibility(v, t); if (!e.ok) throw new ApiError(403, e.reason!);
     t.status = "accepted"; t.volunteerId = v.id; v.availability = "on_task";
+    advance(inc, "dispatched"); inc.firstResponseAt ??= nowIso(); touch(inc);
     timeline(inc.id, "volunteer", `Volunteer ${v.name.split(" ")[0]} accepted: ${t.title}`, v.name);
     notify({ audience: "ops", title: "Volunteer accepted task", body: `${v.name.split(" ")[0]} → ${inc.ref}: ${t.title}`, level: "success", incidentId: inc.id });
   } else if (action === "decline") {
@@ -329,10 +393,15 @@ export function volunteerTaskAction(user: SessionUser, taskId: string, action: "
     notify({ audience: "ops", title: "Volunteer declined assignment", body: `${inc.ref}: ${t.title} — task re-opened`, level: "warning", incidentId: inc.id });
   } else if (action === "start") {
     if (!(mine && t.status === "accepted")) throw new ApiError(409, "Task must be accepted first");
-    t.status = "in_progress";
-    timeline(inc.id, "volunteer", `Volunteer ${v.name.split(" ")[0]} started: ${t.title}`, v.name);
+    t.status = "in_progress"; advance(inc, "en_route"); touch(inc);
+    timeline(inc.id, "volunteer", `Volunteer ${v.name.split(" ")[0]} is en route: ${t.title}`, v.name);
+  } else if (action === "arrive") {
+    if (!(mine && ["accepted", "in_progress"].includes(t.status))) throw new ApiError(409, "Mark yourself en route first");
+    t.status = "on_scene"; advance(inc, "in_progress"); touch(inc);
+    timeline(inc.id, "volunteer", `Volunteer ${v.name.split(" ")[0]} is on scene`, v.name);
+    notify({ audience: "ops", title: "Volunteer on scene", body: `${v.name.split(" ")[0]} arrived at ${inc.ref}`, level: "info", incidentId: inc.id });
   } else {
-    if (!(mine && ["accepted", "in_progress"].includes(t.status))) throw new ApiError(409, "Task is not in progress");
+    if (!(mine && ["accepted", "in_progress", "on_scene"].includes(t.status))) throw new ApiError(409, "Task is not in progress");
     t.status = "completed"; t.completedNote = note?.slice(0, 500); v.availability = "available";
     timeline(inc.id, "volunteer", `Volunteer ${v.name.split(" ")[0]} completed: ${t.title}`, v.name);
     notify({ audience: "ops", title: "Volunteer task completed", body: `${inc.ref}: ${t.title}`, level: "success", incidentId: inc.id });

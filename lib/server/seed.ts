@@ -4,8 +4,7 @@ import { findDuplicates } from "../ai/duplicates";
 import { haversineM } from "../geo";
 import type {
   Assignment, AssignmentStatus, Attachment, AuditLog, Category, DuplicatePair, Incident, IncidentNote, IncidentStatus, Notification,
-  Priority, Resource, ResourceType, Settings, TimelineEvent, UserProfile, Volunteer, VolunteerAssignment,
-} from "../types";
+  Priority, Resource, ResourceType, Settings, TimelineEvent, UserProfile, Volunteer, VolunteerAssignment, AreaEvent } from "../types";
 
 export interface Db {
   incidents: Incident[];
@@ -21,6 +20,7 @@ export interface Db {
   audit: AuditLog[];
   users: UserProfile[];
   settings: Settings;
+  areaEvents: AreaEvent[];
   version: number;
   nextRef: number;
   lastSim: number;
@@ -41,7 +41,7 @@ function rng(seed: number) {
 const iso = (ms: number) => new Date(ms).toISOString();
 const id = () => randomUUID();
 
-export const defaultSettings: Settings = { aiMode: "auto", autoAnalyze: true, duplicateRadiusM: 1000, duplicateWindowMin: 180, duplicateThreshold: 0.55 };
+export const defaultSettings: Settings = { aiMode: "auto", autoAnalyze: true, duplicateRadiusM: 1000, duplicateWindowMin: 180, duplicateThreshold: 0.55, autoMergeThreshold: 0.7 };
 
 interface ActiveSeed {
   cat: Category; area: string; off: [number, number]; desc: string; aff: number; sev: 1 | 2 | 3 | 4; ago: number; status: IncidentStatus; addr: string; reporter?: string; contact?: string;
@@ -59,6 +59,8 @@ const ACTIVE: ActiveSeed[] = [
   { cat: "medical", area: "Malleshwaram", off: [0.002, 0.001], desc: "Pregnant woman in labour, no vehicle available. Contractions every 3 minutes.", aff: 1, sev: 3, ago: 15, status: "reported", addr: "Malleshwaram 8th Cross", reporter: "Husband", contact: "+91 91xxx 20077" },
   { cat: "fire", area: "Peenya", off: [0.001, 0.001], desc: "Factory fire with a chemical smell, workers evacuated to the road.", aff: 40, sev: 4, ago: 33, status: "triaged", addr: "Peenya 1st Stage industrial area", reporter: "Plant supervisor", contact: "+91 98xxx 90021" },
   { cat: "disaster", area: "Yelahanka", off: [0.003, -0.002], desc: "Large tree uprooted after the storm, blocking the road, with a power line down.", aff: 0, sev: 2, ago: 110, status: "in_progress", addr: "Yelahanka New Town main road", reporter: "Local resident", contact: "+91 97xxx 88002" },
+  { cat: "flood", area: "Bellandur", off: [-0.0022, 0.0031], desc: "Basement of our apartment near Kaikondrahalli is under water, cars submerged and water still coming in.", aff: 30, sev: 3, ago: 38, status: "reported", addr: "Kaikondrahalli, Sarjapur Rd", reporter: "Neha P", contact: "+91 98xxx 55120" },
+  { cat: "flood", area: "Bellandur", off: [0.0035, -0.0014], desc: "Elderly couple stranded on the ground floor, water inside the house near Bellandur lake. Water rising.", aff: 2, sev: 4, ago: 21, status: "reported", addr: "Near Bellandur lake, Green Glen Layout" },
   { cat: "flood", area: "Bellandur", off: [0.0018, 0.0012], desc: "Water entering homes near Bellandur lake on Outer Ring Road. About 20 people affected.", aff: 20, sev: 3, ago: 14, status: "reported", addr: "ORR near Bellandur lake", reporter: "Anonymous", contact: "" },
   { cat: "other", area: "HSR Layout", off: [0.001, 0.001], desc: "Strong gas smell reported in apartment complex block C. Residents are outside.", aff: 12, sev: 3, ago: 44, status: "triaged", addr: "HSR Layout sector 2", reporter: "Facility manager", contact: "+91 96xxx 33010" },
   { cat: "medical", area: "Marathahalli", off: [0.001, 0.0], desc: "Food poisoning at a wedding venue, about 10 people vomiting.", aff: 10, sev: 3, ago: 28, status: "triaged", addr: "Marathahalli bridge banquet hall", reporter: "Venue manager", contact: "+91 98xxx 65432" },
@@ -123,7 +125,7 @@ export function buildSeed(): Db {
   const pick = <T,>(a: T[]) => a[Math.floor(R() * a.length)];
   const db: Db = {
     incidents: [], duplicates: [], resources: [], assignments: [], volunteers: [], volunteerAssignments: [], notifications: [], timeline: [],
-    notes: [], attachments: [], audit: [], users: [], settings: { ...defaultSettings }, version: 1, nextRef: 1020, lastSim: now,
+    notes: [], attachments: [], audit: [], users: [], settings: { ...defaultSettings }, areaEvents: [], version: 1, nextRef: 1020, lastSim: now,
   };
   const tl = (incidentId: string, type: TimelineEvent["type"], message: string, actor: string, at: number) =>
     db.timeline.push({ id: id(), incidentId, type, message, actor, createdAt: iso(at) });
@@ -177,7 +179,7 @@ export function buildSeed(): Db {
     const analysis = classifyRules({ category: a.cat, description: a.desc, affected: a.aff, reportedSeverity: a.sev, locality: a.area, anonymous: anon, hasContact: Boolean(a.contact), hasPhoto: false });
     const inc: Incident = {
       id: id(), ref: `RQ-${db.nextRef + i}`, category: a.cat, description: a.desc, locality: a.area, address: a.addr, lat: la + a.off[0], lng: ln + a.off[1],
-      affected: a.aff, reportedSeverity: a.sev, status: a.status, priority: analysis.priority, aiConfidence: analysis.confidence, aiReasoning: analysis.reasoning,
+      affected: a.aff, reportedSeverity: a.sev, status: a.status, priority: analysis.priority, urgency: analysis.urgency, aiConfidence: analysis.confidence, aiReasoning: analysis.reasoning,
       aiFactors: analysis.factors, aiActions: analysis.actions, aiSummary: analysis.summary, aiSource: "rules", anonymous: anon,
       aiMissing: analysis.missing, aiTeams: analysis.teams, aiSuggestedCategory: analysis.suggestedCategory, reportLang: "en",
       verification: a.status === "reported" ? "unverified" : "verified", verifiedBy: a.status === "reported" ? undefined : "Arjun Rao", verifiedAt: a.status === "reported" ? undefined : iso(created + 4 * 60000),

@@ -22,14 +22,22 @@ export const PRIORITIES: Record<Priority, { label: string; short: string; color:
 };
 
 export const INCIDENT_STATUSES: Record<IncidentStatus, { label: string; tone: "blue" | "amber" | "green" | "red" | "neutral" | "violet" }> = {
-  reported: { label: "Reported", tone: "neutral" },
-  triaged: { label: "Triaged", tone: "blue" },
-  dispatched: { label: "Dispatched", tone: "amber" },
-  in_progress: { label: "In Progress", tone: "violet" },
+  reported: { label: "New", tone: "neutral" },
+  triaged: { label: "Reviewed", tone: "blue" },
+  dispatched: { label: "Assigned", tone: "amber" },
+  en_route: { label: "En route", tone: "amber" },
+  in_progress: { label: "On scene", tone: "violet" },
   resolved: { label: "Resolved", tone: "green" },
   merged: { label: "Merged", tone: "neutral" },
 };
-export const ACTIVE_STATUSES: IncidentStatus[] = ["reported", "triaged", "dispatched", "in_progress"];
+export const ACTIVE_STATUSES: IncidentStatus[] = ["reported", "triaged", "dispatched", "en_route", "in_progress"];
+/** Order used to only ever move an incident forward when responders update their status. */
+export const STATUS_RANK: Record<IncidentStatus, number> = { reported: 0, triaged: 1, dispatched: 2, en_route: 3, in_progress: 4, resolved: 5, merged: 6 };
+
+/** PRD §6.2 urgency score (1–10). Priority bands are derived from it so both stay consistent. */
+export function priorityFromUrgency(u: number): Priority { return u >= 8 ? "P0" : u >= 6 ? "P1" : u >= 4 ? "P2" : "P3"; }
+export function urgencyOf(i: { urgency?: number; priority: Priority }): number { return i.urgency ?? ({ P0: 9, P1: 7, P2: 5, P3: 2 } as const)[i.priority]; }
+export const URGENCY_COLOR = (u: number) => (u >= 8 ? "#FF4757" : u >= 6 ? "#FF8A3D" : u >= 4 ? "#FFB547" : "#25C995");
 
 export const RESOURCE_TYPES: Record<ResourceType, { label: string; short: string; icon: string; color: string }> = {
   ambulance: { label: "Ambulance", short: "AMB", icon: "Ambulance", color: "#FF6B81" },

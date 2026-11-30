@@ -26,7 +26,7 @@ npm run dev     # http://localhost:3000  — works with zero configuration (DEMO
 |---|---|
 | `ANTHROPIC_API_KEY` | Enables Claude analysis (server-side only, structured JSON, Zod-validated). Without it a transparent rule-based engine is used. |
 | `RESQ_SESSION_SECRET` | Signing secret for session cookies. Set in production. |
-| `NEXT_PUBLIC_SUPABASE_URL` / `_ANON_KEY` / `SUPABASE_SERVICE_ROLE_KEY` | Detected by Settings. Apply `supabase/migrations/*.sql` + `seed.sql` to your project. |
+| `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Enables Supabase Auth sign-in and the live **Supplies** page. Run `supabase/migrations/0001–0003` then `supabase/seed_supplies.sql` in the SQL editor. Publishable key only — no secret key is used anywhere. |
 
 ## Architecture
 - `app/api/**` — route handlers wrapped by `route()` (`lib/server/http.ts`): server-side auth + role checks, Zod validation, uniform errors.
@@ -36,3 +36,11 @@ npm run dev     # http://localhost:3000  — works with zero configuration (DEMO
 - `supabase/migrations` — PostgreSQL schema (15 tables), indexes, constraints, PostGIS, RLS and storage bucket.
 
 **Honest scope note:** the running app reads/writes the built-in demo store. The Supabase schema/RLS are complete and ready, but a Postgres repository adapter for the services layer is not wired in yet.
+
+## Supabase: supplies, inventory & accounts
+
+- **Tables** (`0003_supplies.sql`): `supply_categories`, `products`, `stock_locations`, `inventory_batches` (quantity + **expiry date per batch**), `supply_orders` + `supply_order_items`; users are `profiles` (auto-created for each new Supabase Auth user by the `on_auth_user_created` trigger).
+- **RLS**: any active user reads the catalogue; quantities/expiry are responder+; only dispatchers/admins change stock; orders are visible to their requester and to dispatchers; requesters can only cancel their own pending orders; nobody but an admin can change a role (trigger-enforced).
+- **Dispatch** uses `dispatch_supply_order()` — atomic, first-expiry-first-out, never ships expired stock.
+- **Frontend**: `/supplies` reads through the browser client *as the signed-in user* (RLS applies) and updates via Realtime. `proxy.ts` refreshes the Supabase session; `/api/auth/supabase` bridges a verified Supabase user into the RESQ session. Demo accounts keep working unchanged.
+- **Make someone staff**: in the SQL editor, `update profiles set role = 'dispatcher' where email = 'person@example.com';` (run as the project owner).

@@ -13,7 +13,7 @@ import { Segmented } from "@/components/ui/fields";
 import { ListSkeleton } from "@/components/ops/skeletons";
 import { DispatchDialog } from "@/components/ops/dispatch-dialog";
 import { Icon } from "@/lib/icons";
-import { ASSIGNMENT_STATUSES, RESOURCE_STATUSES, RESOURCE_TYPES, PRIORITIES } from "@/lib/constants";
+import { ASSIGNMENT_STATUSES, RESOURCE_STATUSES, RESOURCE_TYPES, PRIORITIES, urgencyOf } from "@/lib/constants";
 import { formatDateTime, timeAgo } from "@/lib/format";
 import { isActive } from "@/lib/client/metrics";
 import type { Incident, ResourceStatus, ResourceType } from "@/lib/types";
@@ -23,7 +23,7 @@ export default function Dispatch() {
   const [status, setStatus] = useState<ResourceStatus | "all">("all"); const [type, setType] = useState<ResourceType | "all">("all"); const [tab, setTab] = useState<"queue" | "history">("queue"); const [page, setPage] = useState(1);
   const [target, setTarget] = useState<{ inc: Incident; res?: string } | null>(null);
   const resources = useMemo(() => (state?.resources ?? []).filter((r) => (status === "all" || r.status === status) && (type === "all" || r.type === type)), [state, status, type]);
-  const queue = useMemo(() => (state?.incidents ?? []).filter((i) => isActive(i) && !state!.assignments.some((a) => a.incidentId === i.id && ["assigned", "en_route", "on_scene"].includes(a.status))).sort((a, b) => PRIORITIES[a.priority].rank - PRIORITIES[b.priority].rank), [state]);
+  const queue = useMemo(() => (state?.incidents ?? []).filter((i) => isActive(i) && !state!.assignments.some((a) => a.incidentId === i.id && ["assigned", "en_route", "on_scene"].includes(a.status))).sort((a, b) => urgencyOf(b) - urgencyOf(a)), [state]);
   const history = useMemo(() => [...(state?.assignments ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), [state]);
   const inc = (id: string) => state?.incidents.find((i) => i.id === id);
   const counts = (s: ResourceStatus) => state?.resources.filter((r) => r.status === s).length ?? 0;
@@ -55,7 +55,7 @@ export default function Dispatch() {
           <div className="border-b border-line p-3"><Segmented value={tab} onChange={(v) => { setTab(v); setPage(1); }} options={[{ value: "queue", label: "Awaiting dispatch", count: queue.length }, { value: "history", label: "Assignment history", count: history.length }]} /></div>
           {tab === "queue" ? (queue.length === 0 ? <EmptyState icon={<Truck className="h-5 w-5" />} title="All active incidents have resources" /> : (
             <ul className="max-h-[640px] divide-y divide-line overflow-y-auto">{queue.map((i) => (
-              <li key={i.id} className="flex items-center justify-between gap-3 p-3"><div className="min-w-0"><div className="flex items-center gap-2"><Link href={`/incidents/${i.ref}`} className="font-mono text-xs font-semibold text-brand">{i.ref}</Link><PriorityBadge priority={i.priority} /></div><p className="mt-1 truncate text-xs text-muted">{i.locality} · {i.aiSummary.slice(0, 50)}</p></div>
+              <li key={i.id} className="flex items-center justify-between gap-3 p-3"><div className="min-w-0"><div className="flex items-center gap-2"><Link href={`/incidents/${i.ref}`} className="font-mono text-xs font-semibold text-brand">{i.ref}</Link><PriorityBadge priority={i.priority} urgency={urgencyOf(i)} /></div><p className="mt-1 truncate text-xs text-muted">{i.locality} · {i.aiSummary.slice(0, 50)}</p></div>
                 {isDispatcher && <Button size="sm" onClick={() => setTarget({ inc: i })}>Find units</Button>}</li>))}</ul>)) : (
             <><ul className="divide-y divide-line">{history.slice((page - 1) * 8, page * 8).map((a) => (
               <li key={a.id} className="p-3"><div className="flex items-center justify-between"><span className="text-sm">{state?.resources.find((r) => r.id === a.resourceId)?.name ?? a.resourceId}</span><Badge tone={ASSIGNMENT_STATUSES[a.status].tone}>{ASSIGNMENT_STATUSES[a.status].label}</Badge></div><p className="font-mono text-[11px] text-muted">{inc(a.incidentId)?.ref} · {a.assignedBy} · {formatDateTime(a.createdAt)}</p></li>))}</ul>

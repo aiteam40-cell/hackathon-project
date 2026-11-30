@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { CategoryChip, PriorityBadge, StatusBadge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/misc";
 import { MapLegend } from "@/components/map/IncidentMap";
-import { CATEGORIES, CATEGORY_KEYS, RESOURCE_TYPES } from "@/lib/constants";
+import { CATEGORIES, CATEGORY_KEYS, RESOURCE_TYPES, urgencyOf } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import type { Category } from "@/lib/types";
 
@@ -36,7 +36,7 @@ export default function MapPage() {
         </div>
         {selected && (
           <div className="anim-slide absolute bottom-3 left-3 right-3 z-10 rounded-xl border border-line bg-card/95 p-4 shadow-2xl backdrop-blur sm:right-auto sm:w-[340px]">
-            <div className="flex items-center gap-2"><span className="font-mono font-bold">{selected.ref}</span><PriorityBadge priority={selected.priority} /><StatusBadge status={selected.status} /></div>
+            <div className="flex items-center gap-2"><span className="font-mono font-bold">{selected.ref}</span><PriorityBadge priority={selected.priority} urgency={urgencyOf(selected)} /><StatusBadge status={selected.status} /></div>
             <div className="mt-2"><CategoryChip category={selected.category} /></div><p className="mt-2 line-clamp-3 text-xs text-muted">{selected.aiSummary}</p>
             <Button size="sm" className="mt-3 w-full" onClick={() => router.push(`/incidents/${selected.ref}`)}>Open incident <ArrowUpRight className="h-3.5 w-3.5" /></Button>
           </div>)}

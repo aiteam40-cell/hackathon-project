@@ -19,10 +19,11 @@ export function Badge({ tone = "neutral", className, children }: { tone?: Tone; 
   return <span className={cn("inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors duration-200", TONES[tone], className)}>{children}</span>;
 }
 
-export function PriorityBadge({ priority, className }: { priority: Priority; className?: string }) {
+/** Shows the PRD's 1–10 urgency score when given (e.g. "9/10 Critical"); falls back to the priority band. */
+export function PriorityBadge({ priority, urgency, className }: { priority: Priority; urgency?: number; className?: string }) {
   const { t } = useT();
   const tone: Tone = priority === "P0" ? "red" : priority === "P1" ? "amber" : priority === "P2" ? "blue" : "green";
-  return <Badge tone={tone} className={cn("font-mono", className)}>{priority}<span className="font-sans opacity-80">{t(`pri.${priority}` as const)}</span></Badge>;
+  return <Badge tone={tone} className={cn("font-mono", className)}>{urgency !== undefined ? `${urgency}/10` : priority}<span className="font-sans opacity-80">{t(`pri.${priority}` as const)}</span></Badge>;
 }
 export function StatusBadge({ status }: { status: IncidentStatus }) {
   const { t } = useT();

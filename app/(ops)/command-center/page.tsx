@@ -8,8 +8,10 @@ import { AnimatePresence, motion } from "motion/react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Activity, AlertOctagon, Ambulance, HandHelping, Flame, Siren as SirenIcon, CheckCircle2, Clock, Siren, Truck, X, ArrowUpRight, GitMerge, UserCheck, RefreshCw, CircleCheck, Plus } from "lucide-react";
 import { useOps } from "@/lib/client/ops";
+import { prefersReducedMotion } from "@/lib/a11y";
 import { computeMetrics, isActive } from "@/lib/client/metrics";
 import { MetricCard } from "@/components/ops/metric-card";
+import { AreaEvents } from "@/components/ops/AreaEvents";
 import { IncidentCard } from "@/components/ops/incident-card";
 import { DashboardSkeleton } from "@/components/ops/skeletons";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -19,7 +21,7 @@ import { SlidersHorizontal } from "lucide-react";
 import { Badge, CategoryChip, PriorityBadge, StatusBadge } from "@/components/ui/badge";
 import { EmptyState, Skeleton } from "@/components/ui/misc";
 import { MapLegend } from "@/components/map/IncidentMap";
-import { CATEGORIES, CATEGORY_KEYS, PRIORITIES } from "@/lib/constants";
+import { CATEGORIES, CATEGORY_KEYS, PRIORITIES, urgencyOf } from "@/lib/constants";
 import { formatMinutes, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n/provider";
@@ -29,6 +31,9 @@ const IncidentMap = dynamic(() => import("@/components/map/IncidentMap"), { ssr:
 
 const ACT_ICON: Partial<Record<TimelineEvent["type"], typeof Siren>> = { reported: Siren, duplicate: GitMerge, assignment: Truck, resource: Truck, status: RefreshCw, resolved: CircleCheck, volunteer: UserCheck, merge: GitMerge };
 
+/** An unhandled silent SOS always tops the queue: the reporter could not even speak. */
+const sosFirst = (i: { id: string; inputMode?: string }, needs: Map<string, string>) => (i.inputMode === "sos" && needs.has(i.id) ? 1 : 0);
+
 export default function CommandCenter() {
   const { state, loading, error, highlight, refresh } = useOps();
   const { t } = useT();
@@ -36,41 +41,36 @@ export default function CommandCenter() {
   const [sel, setSel] = useState<string | null>(null);
   const [cats, setCats] = useState<Set<Category>>(new Set(CATEGORY_KEYS));
   const [pris, setPris] = useState<Set<Priority>>(new Set(["P0", "P1", "P2", "P3"]));
-  const [allAlerts, setAllAlerts] = useState(false); const [showFilters, setShowFilters] = useState(false); const [showRes, setShowRes] = useState(true); const [heat, setHeat] = useState(false);
+  const [focus, setFocus] = useState<{ lat: number; lng: number; zoom?: number } | undefined>();
+  const mapRef = useRef<HTMLDivElement>(null);
+  const [queue, setQueue] = useState<"needs" | "all">("needs"); const [showFilters, setShowFilters] = useState(false); const [showRes, setShowRes] = useState(true); const [heat, setHeat] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const played = useRef(false);
   const ready = !!state;
 
   useEffect(() => {
     if (!ready || played.current || !root.current) return;
+    if (prefersReducedMotion()) return;
     played.current = true;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // clearProps: never leave inline opacity/transform behind, even if the timeline is interrupted.
+    const clear = { clearProps: "opacity,transform" };
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({ defaults: { ease: "power2.out" } });
-      tl.from("[data-intro=title]", { opacity: 0, y: 12, duration: 0.45 })
-        .from("[data-intro=metric]", { opacity: 0, y: 16, duration: 0.4, stagger: 0.07 }, "-=0.2")
-        .from("[data-intro=map]", { opacity: 0, duration: 0.6 }, "-=0.2")
-        .from("[data-intro=feed]", { opacity: 0, x: 16, duration: 0.45 }, "-=0.35");
+      tl.from("[data-intro=title]", { opacity: 0, y: 12, duration: 0.45, ...clear })
+        .from("[data-intro=metric]", { opacity: 0, y: 16, duration: 0.4, stagger: 0.07, ...clear }, "-=0.2")
+        .from("[data-intro=map]", { opacity: 0, duration: 0.6, ...clear }, "-=0.2")
+        .from("[data-intro=feed]", { opacity: 0, x: 16, duration: 0.45, ...clear }, "-=0.35");
     }, root);
-    return () => ctx.revert();
+    return () => { ctx.revert(); played.current = false; }; // dev Strict Mode re-runs effects; let the intro replay cleanly
   }, [ready]);
 
   const m = useMemo(() => (state ? computeMetrics(state) : null), [state]);
+  const areas = useMemo(() => state ? [
+    ...state.areaClusters.filter((c) => !c.extendsEventId).map((c) => ({ id: c.key, lat: c.center.lat, lng: c.center.lng, radiusM: c.radiusM, status: "suggested" as const, label: c.label })),
+    ...state.areaEvents.filter((e) => e.status === "confirmed").map((e) => ({ id: e.id, lat: e.center.lat, lng: e.center.lng, radiusM: e.radiusM, status: "confirmed" as const, label: e.label })),
+  ] : [], [state]);
   const active = useMemo(() => (state ? state.incidents.filter(isActive) : []), [state]);
   const mapIncidents = useMemo(() => active.filter((i) => cats.has(i.category) && pris.has(i.priority)), [active, cats, pris]);
-  const alerts = useMemo(() => {
-    if (!state) return [];
-    const now = Date.now();
-    return active.filter((i) => i.priority === "P0" || i.escalatedAt).map((i) => {
-      const assigned = state.assignments.some((a) => a.incidentId === i.id && a.status !== "cancelled");
-      const reasons: string[] = [];
-      if (i.escalatedAt && !assigned) reasons.push("Escalated");
-      if (!assigned) reasons.push(`Unassigned ${Math.round((now - new Date(i.createdAt).getTime()) / 60000)}m`);
-      if (i.verification !== "verified") reasons.push(i.verification === "disputed" ? "Disputed" : "Unverified");
-      if (state.duplicates.some((d) => d.status === "pending" && (d.incidentId === i.id || d.otherId === i.id))) reasons.push("Possible duplicate");
-      return { i, reasons, rank: (i.escalatedAt && !assigned ? 0 : 2) + (assigned ? 5 : 0) + PRIORITIES[i.priority].rank };
-    }).filter((a) => a.reasons.length > 0).sort((a, b) => a.rank - b.rank).slice(0, 6);
-  }, [state, active]);
   const respSeries = useMemo(() => {
     if (!state) return [];
     const days: Record<string, number[]> = {};
@@ -78,7 +78,24 @@ export default function CommandCenter() {
     for (const i of state.incidents) if (i.firstResponseAt) { const k = i.createdAt.slice(5, 10); if (days[k]) days[k].push((+new Date(i.firstResponseAt) - +new Date(i.createdAt)) / 60000); }
     return Object.entries(days).map(([day, v]) => ({ day, minutes: v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10 : null }));
   }, [state]);
-  const feed = useMemo(() => [...mapIncidents].sort((a, b) => PRIORITIES[a.priority].rank - PRIORITIES[b.priority].rank || b.createdAt.localeCompare(a.createdAt)), [mapIncidents]);
+  // PRD §6.2: sorted by urgency, then recency. "Needs action" = nobody is helping yet, escalated, or a duplicate to check.
+  const needs = useMemo(() => {
+    if (!state) return new Map<string, string>();
+    const m = new Map<string, string>();
+    for (const i of active) {
+      const helping = state.assignments.some((a) => a.incidentId === i.id && ["assigned", "en_route", "on_scene"].includes(a.status))
+        || state.volunteerAssignments.some((t) => t.incidentId === i.id && ["offered", "accepted", "in_progress", "on_scene"].includes(t.status));
+      const dup = state.duplicates.some((d) => d.status === "pending" && (d.incidentId === i.id || d.otherId === i.id));
+      const finished = state.volunteerAssignments.some((t) => t.incidentId === i.id && t.status === "completed") || state.assignments.some((a) => a.incidentId === i.id && a.status === "completed");
+      if (i.inputMode === "sos" && !helping) m.set(i.id, "Silent SOS — send help to the location");
+      else if (!helping && finished) m.set(i.id, "Responders finished — confirm and resolve");
+      else if (i.escalatedAt && !helping) m.set(i.id, "Escalated — no one assigned");
+      else if (!helping) m.set(i.id, "No one assigned");
+      else if (dup) m.set(i.id, "Possible duplicate");
+    }
+    return m;
+  }, [state, active]);
+  const feed = useMemo(() => [...mapIncidents].filter((i) => queue === "all" || needs.has(i.id)).sort((a, b) => sosFirst(b, needs) - sosFirst(a, needs) || urgencyOf(b) - urgencyOf(a) || b.createdAt.localeCompare(a.createdAt)), [mapIncidents, queue, needs]);
   const activity = useMemo(() => (state ? [...state.timeline].filter((t) => ["reported", "duplicate", "assignment", "resource", "status", "resolved", "merge", "volunteer"].includes(t.type)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 12) : []), [state]);
 
   if (loading) return <DashboardSkeleton />;
@@ -93,7 +110,7 @@ export default function CommandCenter() {
       <div data-intro="title" className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="mb-2 flex items-center gap-2"><Badge tone="green"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-ok" />{t("cc.operational")}</Badge><Badge tone="amber">{t("cc.demo")}</Badge></div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-4xl">{t("cc.title")}</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{t("cc.title")}</h1>
           <p className="mt-1 text-sm text-muted">{t("cc.subtitle")}</p>
         </div>
         <Button variant="danger" onClick={() => router.push("/report")}><Plus className="h-4 w-4" />{t("cc.newReport")}</Button>
@@ -114,22 +131,9 @@ export default function CommandCenter() {
         </div>
       </Collapsible>
 
-      <Card className="mt-4" data-intro="metric">
-        <CardHeader title={<span className="flex items-center gap-2"><SirenIcon className="h-4 w-4 text-crit" />{t("cc.alerts")}</span>} subtitle={t("cc.alerts.sub")} action={alerts.length ? <Badge tone="red">{alerts.length}</Badge> : undefined} />
-        {alerts.length === 0 ? <p className="flex items-center gap-2 px-4 py-5 text-sm text-muted"><CheckCircle2 className="h-4 w-4 text-ok" />{t("cc.alerts.none")}</p> : (
-          <ul className="grid gap-3 p-3 md:grid-cols-2 xl:grid-cols-3">
-            {(allAlerts ? alerts : alerts.slice(0, 3)).map((a) => (
-              <li key={a.i.id} className="rounded-lg border border-crit/25 bg-crit/5 p-3">
-                <div className="flex items-center justify-between gap-2"><Link href={`/incidents/${a.i.ref}`} className="font-mono text-sm font-bold">{a.i.ref}</Link><PriorityBadge priority={a.i.priority} /></div>
-                <p className="mt-1 line-clamp-2 text-xs text-muted">{a.i.locality} · {a.i.aiSummary}</p>
-                <div className="mt-2 flex flex-wrap gap-1">{a.reasons.map((r) => <Badge key={r} tone="red">{r}</Badge>)}</div>
-                <Button size="sm" className="mt-3 w-full" variant="secondary" onClick={() => router.push(`/incidents/${a.i.ref}`)}>Review &amp; decide <ArrowUpRight className="h-3.5 w-3.5" /></Button>
-              </li>))}
-          </ul>)}
-        {alerts.length > 3 && <div className="border-t border-line px-4 py-2"><button className="text-xs font-medium text-brand" onClick={() => setAllAlerts(!allAlerts)}>{allAlerts ? "Show fewer" : `Show all ${alerts.length} alerts`}</button></div>}
-      </Card>
+      <AreaEvents onFocus={(c) => { setFocus({ ...c, zoom: 13.5 }); mapRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }} />
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-[1fr_380px]">
+      <div ref={mapRef} className="mt-4 grid gap-4 xl:grid-cols-[1fr_380px]">
         <Card data-intro="map" className="flex min-h-[520px] flex-col overflow-hidden xl:h-[680px]">
           <CardHeader title={t("cc.map")} subtitle={`${mapIncidents.length} of ${active.length} active incidents shown · Bengaluru`} action={<Link href="/map" className="flex items-center gap-1 text-xs text-brand">{t("cc.fullMap")} <ArrowUpRight className="h-3 w-3" /></Link>} />
           <div className="flex flex-wrap items-center gap-1.5 border-b border-line px-4 py-2" aria-label="Map options">
@@ -145,12 +149,12 @@ export default function CommandCenter() {
             {(["P0", "P1", "P2", "P3"] as Priority[]).map((p) => (<button key={p} aria-pressed={pris.has(p)} onClick={() => toggle(pris, p, setPris)} className={cn("rounded-md border px-2 py-1 font-mono text-[11px] transition duration-200", pris.has(p) ? "border-fg/15 bg-fg/5" : "border-line text-muted/50")}>{p}</button>))}
           </div>}
           <div className="relative min-h-0 flex-1">
-            <IncidentMap className="absolute inset-0" incidents={mapIncidents} resources={showRes ? state.resources.filter((r) => r.status !== "offline") : []} assignments={state.assignments} selectedId={sel} highlight={highlight} onSelect={setSel} heatmap={heat} heatIncidents={state.incidents.filter((i) => i.status !== "merged")} />
+            <IncidentMap className="absolute inset-0" incidents={mapIncidents} resources={showRes ? state.resources.filter((r) => r.status !== "offline") : []} assignments={state.assignments} selectedId={sel} highlight={highlight} onSelect={setSel} heatmap={heat} heatIncidents={state.incidents.filter((i) => i.status !== "merged")} focus={focus} areas={areas} />
             <AnimatePresence>
               {selected && (
                 <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }} className="absolute inset-x-3 bottom-3 z-10 rounded-xl border border-line bg-card/95 p-4 shadow-2xl backdrop-blur sm:right-auto sm:w-[360px]">
                   <button className="absolute right-2 top-2 rounded p-1 text-muted hover:text-fg" onClick={() => setSel(null)} aria-label="Close incident details"><X className="h-4 w-4" /></button>
-                  <div className="flex items-center gap-2"><span className="font-mono text-sm font-bold">{selected.ref}</span><PriorityBadge priority={selected.priority} /><StatusBadge status={selected.status} /></div>
+                  <div className="flex items-center gap-2"><span className="font-mono text-sm font-bold">{selected.ref}</span><PriorityBadge priority={selected.priority} urgency={urgencyOf(selected)} /><StatusBadge status={selected.status} /></div>
                   <div className="mt-2"><CategoryChip category={selected.category} /></div>
                   <p className="mt-2 line-clamp-3 text-xs text-muted">{selected.aiSummary}</p>
                   <p className="mt-1 text-[11px] text-muted">{selected.locality} · {timeAgo(selected.createdAt)} · {selected.affected} affected</p>
@@ -163,16 +167,22 @@ export default function CommandCenter() {
         </Card>
 
         <Card data-intro="feed" className="flex max-h-[680px] flex-col overflow-hidden">
-          <CardHeader title={t("cc.feed")} subtitle="Sorted by AI priority, then recency" />
+          <div className="border-b border-line p-3">
+            <div className="flex items-baseline justify-between"><h2 className="text-sm font-semibold">{t("cc.feed")}</h2><span className="text-[11px] text-muted">Most urgent first</span></div>
+            <div role="tablist" className="mt-2 grid grid-cols-2 gap-1 rounded-lg bg-bg2 p-1 text-xs">
+              {([["needs", `Needs action (${[...needs.keys()].filter((id) => mapIncidents.some((i) => i.id === id)).length})`], ["all", `All active (${mapIncidents.length})`]] as const).map(([k, l]) => (
+                <button key={k} role="tab" aria-selected={queue === k} onClick={() => setQueue(k)} className={cn("rounded-md px-2 py-1.5 font-medium transition", queue === k ? "bg-card text-fg shadow-sm" : "text-muted hover:text-fg")}>{l}</button>))}
+            </div>
+          </div>
           <div className="flex-1 space-y-2 overflow-y-auto p-3">
             <AnimatePresence initial={false}>
               {feed.map((i) => (
                 <motion.div key={i.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
-                  <IncidentCard incident={i} selected={sel === i.id} highlighted={highlight.has(i.id)} onClick={() => setSel(i.id)} />
+                  <IncidentCard incident={i} selected={sel === i.id} highlighted={highlight.has(i.id)} onClick={() => setSel(i.id)} flag={needs.get(i.id)} />
                 </motion.div>
               ))}
             </AnimatePresence>
-            {feed.length === 0 && <EmptyState icon={<CheckCircle2 className="h-5 w-5" />} title="No incidents match" body="Adjust the map filters to see more incidents." />}
+            {feed.length === 0 && <EmptyState icon={<CheckCircle2 className="h-5 w-5" />} title={queue === "needs" ? "Everything is covered" : "No incidents match"} body={queue === "needs" ? "Every active incident has someone helping." : "Adjust the map filters to see more incidents."} />}
           </div>
         </Card>
       </div>

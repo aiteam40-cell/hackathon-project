@@ -16,6 +16,8 @@ create table profiles (
   created_at timestamptz not null default now(), updated_at timestamptz not null default now()
 );
 
+create sequence incident_ref_seq start 1020;
+
 create table incidents (
   id uuid primary key default gen_random_uuid(),
   ref text unique not null default ('RQ-' || nextval('incident_ref_seq')),
@@ -26,7 +28,7 @@ create table incidents (
   geo geography(point,4326) generated always as (st_setsrid(st_makepoint(lng, lat),4326)::geography) stored,
   affected int not null default 0 check (affected >= 0),
   reported_severity int not null check (reported_severity between 1 and 4),
-  status text not null default 'reported' check (status in ('reported','triaged','dispatched','in_progress','resolved','merged')),
+  status text not null default 'reported' check (status in ('reported','triaged','dispatched','en_route','in_progress','resolved','merged')),
   priority text not null default 'P2' check (priority in ('P0','P1','P2','P3')),
   priority_overridden boolean not null default false,
   ai_confidence numeric(3,2), ai_reasoning text, ai_factors jsonb not null default '[]', ai_actions jsonb not null default '[]', ai_summary text,
@@ -38,7 +40,6 @@ create table incidents (
   is_demo boolean not null default false,
   created_at timestamptz not null default now(), updated_at timestamptz not null default now()
 );
-create sequence incident_ref_seq start 1020;
 create index incidents_status_idx on incidents(status);
 create index incidents_priority_idx on incidents(priority);
 create index incidents_created_idx on incidents(created_at desc);

@@ -6,6 +6,7 @@ import type { Point } from "geojson";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./setup";
 import { cn } from "@/lib/utils";
+import { useTheme } from "@/lib/theme";
 import { OSM_STYLE } from "./style";
 import { BENGALURU, CATEGORIES, PRIORITIES, RESOURCE_TYPES, RESOURCE_STATUSES } from "@/lib/constants";
 import type { Assignment, Incident, Resource } from "@/lib/types";
@@ -20,7 +21,16 @@ interface Props {
   focus?: { lat: number; lng: number; zoom?: number };
   heatmap?: boolean;
   heatIncidents?: Incident[];
+  /** Area-wide zones: "suggested" (AI proposal, dashed amber) or "confirmed" (solid red). */
+  areas?: { id: string; lat: number; lng: number; radiusM: number; status: "suggested" | "confirmed"; label: string }[];
   className?: string;
+}
+
+/** Geographic circle as a polygon (64 points) for drawing a radius in metres. */
+function circle(lat: number, lng: number, r: number): number[][] {
+  const pts: number[][] = [];
+  for (let k = 0; k <= 64; k++) { const a = (k / 64) * Math.PI * 2; pts.push([lng + (r / (111320 * Math.cos((lat * Math.PI) / 180))) * Math.cos(a), lat + (r / 110540) * Math.sin(a)]); }
+  return pts;
 }
 
 const style = { ...OSM_STYLE, glyphs: "https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf" };
@@ -34,12 +44,13 @@ function resIcon(color: string): ImageData {
   return x.getImageData(0, 0, 36, 36);
 }
 
-export default function IncidentMap({ incidents, resources = [], assignments = [], selectedId, highlight, onSelect, focus, heatmap = false, heatIncidents, className }: Props) {
+export default function IncidentMap({ incidents, resources = [], assignments = [], selectedId, highlight, onSelect, focus, heatmap = false, heatIncidents, areas = [], className }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const [ready, setReady] = useState(false);
   const select = useRef(onSelect); select.current = onSelect;
   const pulsed = useRef<Set<string>>(new Set());
+  const { theme } = useTheme();
 
   useEffect(() => {
     if (!el.current) return;
@@ -48,6 +59,10 @@ export default function IncidentMap({ incidents, resources = [], assignments = [
     m.once("style.load", () => {
       for (const [t, v] of Object.entries(RESOURCE_TYPES)) m.addImage(`res-${t}`, resIcon(v.color));
       const empty = { type: "FeatureCollection" as const, features: [] };
+      m.addSource("areas", { type: "geojson", data: empty });
+      m.addLayer({ id: "areas-fill", type: "fill", source: "areas", paint: { "fill-color": ["match", ["get", "status"], "confirmed", "#FF4757", "#FFB547"], "fill-opacity": 0.22 } });
+      m.addLayer({ id: "areas-line", type: "line", source: "areas", paint: { "line-color": ["match", ["get", "status"], "confirmed", "#FF4757", "#FFB547"], "line-width": 3, "line-dasharray": [3, 2] } });
+      m.addLayer({ id: "areas-label", type: "symbol", source: "areas", layout: { "text-field": ["get", "label"], "text-font": ["Noto Sans Regular"], "text-size": 12, "text-transform": "uppercase", "text-letter-spacing": 0.08, "symbol-placement": "line", "text-offset": [0, -0.8] }, paint: { "text-color": ["match", ["get", "status"], "confirmed", "#FF7B88", "#FFC56B"], "text-halo-color": "rgba(0,0,0,.6)", "text-halo-width": 1.2 } });
       m.addSource("routes", { type: "geojson", data: empty });
       m.addLayer({ id: "routes", type: "line", source: "routes", paint: { "line-color": "#4389FF", "line-width": 2, "line-dasharray": [2, 2], "line-opacity": 0.8 } });
       m.addSource("heat", { type: "geojson", data: empty });
@@ -83,13 +98,32 @@ export default function IncidentMap({ incidents, resources = [], assignments = [
 
   useEffect(() => {
     const m = map.current; if (!m || !ready) return;
-    (m.getSource("incidents") as GeoJSONSource).setData({ type: "FeatureCollection", features: incidents.map((i) => ({ type: "Feature", geometry: { type: "Point", coordinates: [i.lng, i.lat] }, properties: { id: i.id, cat: i.category, pr: i.priority, ref: i.ref } })) });
+    (m.getSource("incidents") as GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features: incidents.map((i) => ({ type: "Feature", geometry: { type: "Point", coordinates: [i.lng, i.lat] }, properties: { id: i.id, cat: i.category, pr: i.priority, ref: i.ref } })) });
   }, [incidents, ready]);
 
   useEffect(() => {
     const m = map.current; if (!m || !ready) return;
+    (m.getSource("areas") as GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features: areas.map((a) => ({ type: "Feature", geometry: { type: "Polygon", coordinates: [circle(a.lat, a.lng, a.radiusM)] }, properties: { id: a.id, status: a.status, label: a.label } })) });
+    if (m.getLayer("areas-line")) m.setPaintProperty("areas-line", "line-dasharray", areas.some((a) => a.status === "confirmed") && !areas.some((a) => a.status === "suggested") ? [1, 0] : [3, 2]);
+  }, [areas, ready]);
+
+  // In dark mode the canvas is colour-inverted (see globals.css .map-dark), so pre-compensate the zone colours
+  // to still read as amber (AI suggestion) and red (confirmed) on screen.
+  useEffect(() => {
+    const m = map.current; if (!m || !ready || !m.getLayer("areas-fill")) return;
+    const dark = theme === "dark";
+    const [amber, red] = dark ? ["#98391a", "#a5205f"] : ["#F59E0B", "#E11D48"];
+    const col = ["match", ["get", "status"], "confirmed", red, amber];
+    m.setPaintProperty("areas-fill", "fill-color", col as never);
+    m.setPaintProperty("areas-line", "line-color", col as never);
+    m.setPaintProperty("areas-label", "text-color", (dark ? ["match", ["get", "status"], "confirmed", "#5a0a2f", "#4a1c05"] : col) as never);
+    m.setPaintProperty("areas-label", "text-halo-color", dark ? "rgba(255,255,255,.7)" : "rgba(255,255,255,.85)");
+  }, [theme, ready]);
+
+  useEffect(() => {
+    const m = map.current; if (!m || !ready) return;
     const W = { P0: 1, P1: 0.7, P2: 0.4, P3: 0.2 };
-    (m.getSource("heat") as GeoJSONSource).setData({ type: "FeatureCollection", features: (heatIncidents ?? incidents).map((i) => ({ type: "Feature", geometry: { type: "Point", coordinates: [i.lng, i.lat] }, properties: { w: W[i.priority] } })) });
+    (m.getSource("heat") as GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features: (heatIncidents ?? incidents).map((i) => ({ type: "Feature", geometry: { type: "Point", coordinates: [i.lng, i.lat] }, properties: { w: W[i.priority] } })) });
   }, [heatIncidents, incidents, ready]);
 
   useEffect(() => {
@@ -101,12 +135,12 @@ export default function IncidentMap({ incidents, resources = [], assignments = [
 
   useEffect(() => {
     const m = map.current; if (!m || !ready) return;
-    (m.getSource("resources") as GeoJSONSource).setData({ type: "FeatureCollection", features: resources.map((r) => ({ type: "Feature", geometry: { type: "Point", coordinates: [r.lng, r.lat] }, properties: { id: r.id, name: r.name, img: `res-${r.type}`, type: RESOURCE_TYPES[r.type].label, status: RESOURCE_STATUSES[r.status].label } })) });
+    (m.getSource("resources") as GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features: resources.map((r) => ({ type: "Feature", geometry: { type: "Point", coordinates: [r.lng, r.lat] }, properties: { id: r.id, name: r.name, img: `res-${r.type}`, type: RESOURCE_TYPES[r.type].label, status: RESOURCE_STATUSES[r.status].label } })) });
     const lines = assignments.filter((a) => ["assigned", "en_route"].includes(a.status)).flatMap((a) => {
       const r = resources.find((x) => x.id === a.resourceId); const i = incidents.find((x) => x.id === a.incidentId);
       return r && i ? [{ type: "Feature" as const, geometry: { type: "LineString" as const, coordinates: [[r.lng, r.lat], [i.lng, i.lat]] }, properties: {} }] : [];
     });
-    (m.getSource("routes") as GeoJSONSource).setData({ type: "FeatureCollection", features: lines });
+    (m.getSource("routes") as GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features: lines });
   }, [resources, assignments, incidents, ready]);
 
   useEffect(() => {

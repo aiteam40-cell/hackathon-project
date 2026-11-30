@@ -1,19 +1,20 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Bell, Menu, Search, Siren, MapPin, LogOut, Wifi, WifiOff, Check, ShieldCheck } from "lucide-react";
 import { Dropdown, DropdownTrigger, DropdownContent, DropdownItem, DropdownSeparator } from "@/components/ui/dropdown";
 import { Button } from "@/components/ui/button";
 import { PriorityBadge } from "@/components/ui/badge";
 import { useOps, type Connection } from "@/lib/client/ops";
 import { api, act } from "@/lib/client/api";
-import { ROLES, BENGALURU } from "@/lib/constants";
+import { ROLES, BENGALURU, urgencyOf } from "@/lib/constants";
 import { timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n/provider";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { A11yMenu } from "@/components/A11yMenu";
 import { Brand } from "@/components/ops/sidebar";
 import type { Key } from "@/lib/i18n";
 
@@ -40,6 +41,11 @@ function SearchBox() {
   const { t } = useT();
   const router = useRouter();
   const [q, setQ] = useState(""); const [focus, setFocus] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => { // "/" jumps to search from anywhere (not while typing)
+    const k = (e: KeyboardEvent) => { const el = e.target as HTMLElement; if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(el.tagName) && !el.isContentEditable) { e.preventDefault(); input.current?.focus(); } };
+    window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
+  }, []);
   const results = useMemo(() => {
     const s = q.trim().toLowerCase();
     if (!s || !state) return [];
@@ -49,14 +55,15 @@ function SearchBox() {
     <div className="relative hidden max-w-sm flex-1 md:block">
       <form onSubmit={(e) => { e.preventDefault(); if (q.trim()) { router.push(`/incidents?q=${encodeURIComponent(q.trim())}`); setFocus(false); } }}>
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
-        <input value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 150)} placeholder={t("top.search")} aria-label={t("top.search")}
-          className="h-10 w-full rounded-lg border border-line bg-bg2 pl-9 pr-3 text-sm placeholder:text-muted/70 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30" />
+        <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 150)} placeholder={t("top.search")} aria-label={t("top.search")}
+          className="h-10 w-full rounded-lg border border-line bg-bg2 pl-9 pr-9 text-sm placeholder:text-muted/70 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30" />
+        <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-line px-1.5 font-mono text-[10px] text-muted" aria-hidden>/</kbd>
       </form>
       {focus && q.trim() && (
         <div className="anim-menu absolute left-0 right-0 top-12 z-40 overflow-hidden rounded-xl border border-line bg-elev shadow-2xl">
           {results.length === 0 ? <p className="p-3 text-xs text-muted">No matching incidents</p> : results.map((i) => (
             <Link key={i.id} href={`/incidents/${i.ref}`} onClick={() => setQ("")} className="flex items-center justify-between gap-2 px-3 py-2 text-sm hover:bg-fg/5">
-              <span className="min-w-0"><span className="font-mono text-xs text-muted">{i.ref}</span> <span className="truncate">{i.locality}</span></span><PriorityBadge priority={i.priority} />
+              <span className="min-w-0"><span className="font-mono text-xs text-muted">{i.ref}</span> <span className="truncate">{i.locality}</span></span><PriorityBadge priority={i.priority} urgency={urgencyOf(i)} />
             </Link>
           ))}
         </div>
@@ -110,7 +117,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
       <div className="ml-auto flex items-center gap-2">
         <span className="hidden items-center gap-1.5 rounded-full border border-line bg-bg2 px-3 py-1.5 text-xs text-muted xl:inline-flex"><MapPin className="h-3.5 w-3.5 text-brand" aria-hidden />{BENGALURU.name}</span>
         <ConnectionPill />
-        <LanguageSwitcher /><ThemeToggle />
+        <LanguageSwitcher /><span className="hidden sm:contents"><A11yMenu /></span><ThemeToggle />
         <Button size="sm" variant="danger" onClick={() => router.push("/report")} className="h-10" aria-label="Report an emergency"><Siren className="h-4 w-4" /><span className="hidden sm:inline">{t("nav.report")}</span></Button>
         <Notifications />
         <Dropdown>

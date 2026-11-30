@@ -2,17 +2,19 @@ import { z } from "zod";
 import { CATEGORY_KEYS, SKILLS } from "./constants";
 
 export const reportSchema = z.object({
-  category: z.enum(CATEGORY_KEYS as [string, ...string[]]),
-  description: z.string().trim().min(10, "Please describe what is happening (at least 10 characters).").max(2000),
-  locality: z.string().trim().min(2, "Add a landmark, area or address.").max(160),
+  // Voice-first (PRD §6.1): category, text and landmark are optional — the AI infers them and nothing blocks a report.
+  category: z.enum(CATEGORY_KEYS as [string, ...string[]]).optional(),
+  description: z.string().trim().max(2000).optional(),
+  locality: z.string().trim().max(160).optional(),
   lat: z.number().min(-90).max(90),
   lng: z.number().min(-180).max(180),
-  affected: z.number().int().min(0).max(100000),
-  reportedSeverity: z.number().int().min(1).max(4),
-  anonymous: z.boolean(),
+  affected: z.number().int().min(0).max(100000).default(1),
+  reportedSeverity: z.number().int().min(1).max(4).default(3),
+  anonymous: z.boolean().default(true),
+  inputMode: z.enum(["voice", "text", "sos"]).optional(),
   reporterName: z.string().trim().max(120).optional(),
   reporterContact: z.string().trim().max(160).optional(),
-  attachmentIds: z.array(z.string()).max(3).optional(),
+  attachmentIds: z.array(z.string()).max(4).optional(),
   lang: z.string().max(5).optional(),
   website: z.string().max(0).optional(), // honeypot
 });

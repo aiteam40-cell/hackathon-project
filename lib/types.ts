@@ -1,14 +1,14 @@
 export type Role = "reporter" | "volunteer" | "responder" | "dispatcher" | "admin";
 export type Category = "medical" | "fire" | "accident" | "flood" | "disaster" | "crime" | "missing" | "other";
 export type Priority = "P0" | "P1" | "P2" | "P3";
-export type IncidentStatus = "reported" | "triaged" | "dispatched" | "in_progress" | "resolved" | "merged";
+export type IncidentStatus = "reported" | "triaged" | "dispatched" | "en_route" | "in_progress" | "resolved" | "merged";
 export type ResourceType = "ambulance" | "fire" | "medical_volunteer" | "rescue" | "relief" | "police";
 export type ResourceStatus = "available" | "assigned" | "en_route" | "on_scene" | "busy" | "offline";
 export type AssignmentStatus = "assigned" | "en_route" | "on_scene" | "completed" | "cancelled";
 export type VerificationStatus = "unverified" | "verified" | "disputed";
 export type DuplicateStatus = "pending" | "merged" | "separate" | "investigating";
 export type VolunteerAvailability = "available" | "unavailable" | "on_task";
-export type VolunteerTaskStatus = "open" | "offered" | "accepted" | "declined" | "in_progress" | "completed";
+export type VolunteerTaskStatus = "open" | "offered" | "accepted" | "declined" | "in_progress" | "on_scene" | "completed";
 
 export interface Incident {
   id: string;
@@ -23,6 +23,8 @@ export interface Incident {
   reportedSeverity: 1 | 2 | 3 | 4;
   status: IncidentStatus;
   priority: Priority;
+  /** AI urgency score 1–10 (PRD §6.2). Older records may lack it; use urgencyOf(). */
+  urgency?: number;
   aiConfidence: number; // 0..1
   aiReasoning: string;
   aiFactors: string[];
@@ -38,6 +40,12 @@ export interface Incident {
   verificationNote?: string;
   escalatedAt?: string;
   reportLang?: string;
+  /** "voice" when the reporter spoke the report; the original audio is attached. */
+  inputMode?: "voice" | "text" | "sos";
+  /** One-way hash of the reporting connection, used only to count independent reporters. Never shown. */
+  sourceHash?: string;
+  /** Confirmed area-wide event this incident belongs to. */
+  areaEventId?: string;
   priorityOverridden?: boolean;
   anonymous: boolean;
   reporterName?: string;
@@ -63,6 +71,8 @@ export interface DuplicatePair {
   status: DuplicateStatus;
   reviewedBy?: string;
   reviewedAt?: string;
+  auto?: boolean; // merged automatically by AI (coordinator can split)
+  movedAttachments?: string[];
   createdAt: string;
 }
 
@@ -136,7 +146,7 @@ export interface Notification {
 export interface TimelineEvent {
   id: string;
   incidentId: string;
-  type: "reported" | "ai" | "duplicate" | "status" | "priority" | "assignment" | "resource" | "volunteer" | "note" | "merge" | "resolved" | "verification" | "escalation";
+  type: "reported" | "ai" | "duplicate" | "status" | "priority" | "assignment" | "resource" | "volunteer" | "note" | "merge" | "resolved" | "verification" | "escalation" | "area";
   message: string;
   actor: string;
   createdAt: string;
@@ -162,6 +172,8 @@ export interface Settings {
   duplicateRadiusM: number;
   duplicateWindowMin: number;
   duplicateThreshold: number;
+  /** Similarity at or above which a new report is attached to the existing incident automatically. */
+  autoMergeThreshold?: number;
 }
 
 export interface SessionUser { id: string; name: string; email: string; role: Role; volunteerId?: string }
@@ -183,6 +195,28 @@ export interface OpsState {
   users: UserProfile[]; // admin only
   settings: Settings;
   integrations: { ai: "claude" | "rules"; supabase: boolean; mode: "demo" | "live" };
+  /** AI proposals not yet decided by a coordinator. */
+  areaClusters: AreaCluster[];
+  areaEvents: AreaEvent[];
+}
+
+/** An AI-detected pattern: several independent reports of the same kind of problem in one area. A proposal, not a fact. */
+export interface AreaCluster {
+  key: string; family: string; label: string; category: Category; categories: Category[];
+  incidentIds: string[]; center: { lat: number; lng: number }; radiusM: number; spanMin: number; firstAt: string; lastAt: string;
+  reports: number; sources: number; verified: number; disputed: number; affected: number; sharedTerms: string[];
+  factors: { sources: number; compact: number; time: number; text: number; verified: number };
+  confidence: number; level: "emerging" | "likely" | "strong"; areaName: string; evidence: string[]; caveats: string[]; reasoning: string;
+  /** Set when this cluster extends an already-confirmed event with new reports. */
+  extendsEventId?: string; newIncidentIds?: string[];
+}
+
+/** A coordinator's decision about an area pattern. Only "confirmed" events with publicAlert are shown to the public. */
+export interface AreaEvent {
+  id: string; ref: string; status: "confirmed" | "dismissed" | "resolved"; category: Category; label: string; areaName: string;
+  center: { lat: number; lng: number }; radiusM: number; incidentIds: string[];
+  confidenceAtDecision: number; evidenceAtDecision: string[]; decidedBy: string; decidedAt: string; note?: string;
+  publicAlert: boolean; advisory?: string; resolvedAt?: string;
 }
 
 export interface RecommendedResource {
