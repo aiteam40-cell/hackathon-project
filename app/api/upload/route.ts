@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { DATA_DIR } from "@/lib/server/paths";
 import { randomUUID } from "node:crypto";
 import { route, ApiError } from "@/lib/server/http";
 import { rateLimit } from "@/lib/server/ratelimit";
@@ -29,7 +30,7 @@ export const POST = route("public", async ({ req, ip }) => {
   if (!sig) throw new ApiError(415, "Only JPEG, PNG or WebP images or voice recordings are accepted");
   if (sig.mime.startsWith("image/") && buf.length > MAX) throw new ApiError(413, "Image must be 5 MB or smaller");
   const id = randomUUID();
-  const dir = path.join(process.cwd(), "data", "uploads");
+  const dir = path.join(DATA_DIR, "uploads");
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, `${id}.${sig.ext}`), buf);
   getDb().attachments.push({ id, incidentId: "", url: `/api/uploads/${id}`, name: file.name.replace(/[^\w.\- ]/g, "").slice(0, 80) || `${sig.mime.startsWith("audio/") ? "voice" : "photo"}.${sig.ext}`, size: buf.length, mime: sig.mime, createdAt: new Date().toISOString() });

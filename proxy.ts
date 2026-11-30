@@ -9,6 +9,12 @@ import { SUPABASE_KEY, SUPABASE_URL, supabaseConfigured } from "@/lib/supabase/c
  */
 export async function proxy(request: NextRequest) {
   if (!supabaseConfigured || !request.cookies.getAll().some((c) => c.name.startsWith("sb-"))) return NextResponse.next();
+  // Email links fall back to the Site URL when /auth/callback isn't on Supabase's redirect allow-list: route them there.
+  const code = request.nextUrl.searchParams.get("code");
+  if (code && (request.nextUrl.pathname === "/" || request.nextUrl.pathname === "/login")) {
+    const to = new URL("/auth/callback", request.url); to.searchParams.set("code", code);
+    return NextResponse.redirect(to);
+  }
   let response = NextResponse.next({ request });
   const supabase = createServerClient(SUPABASE_URL, SUPABASE_KEY, {
     cookies: {

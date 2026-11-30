@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Mail } from "lucide-react";
 import { toast } from "sonner";
@@ -16,6 +16,14 @@ export function SupabaseSignIn() {
   const [mode, setMode] = useState<"in" | "up">("in");
   const [email, setEmail] = useState(""); const [password, setPassword] = useState(""); const [name, setName] = useState("");
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState("");
+  // Arriving from the confirmation email (/auth/callback set the session): finish signing in automatically.
+  useEffect(() => {
+    const p = new URLSearchParams(location.search);
+    if (p.get("confirm") === "failed") setMsg("That confirmation link has expired. Sign in with your email and password instead.");
+    if (!sb || p.get("confirmed") !== "1") return;
+    void sb.auth.getUser().then(({ data }) => { if (data.user) { setMsg("Email confirmed — signing you in…"); void bridge().catch((e) => toast.error((e as Error).message)); } });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   if (!sb) return null;
 
   const bridge = async () => {
@@ -30,7 +38,7 @@ export function SupabaseSignIn() {
         if (error) throw error;
         await bridge();
       } else {
-        const { data, error } = await sb.auth.signUp({ email: email.trim(), password, options: { data: { full_name: name.trim() }, emailRedirectTo: `${location.origin}/login` } });
+        const { data, error } = await sb.auth.signUp({ email: email.trim(), password, options: { data: { full_name: name.trim() }, emailRedirectTo: `${location.origin}/auth/callback` } });
         if (error) throw error;
         if (data.session) await bridge();
         else setMsg("Check your email to confirm your account, then sign in here.");

@@ -1,10 +1,11 @@
 import "server-only";
 import fs from "node:fs";
 import path from "node:path";
+import { DATA_DIR } from "./paths";
 import { buildSeed, type Db } from "./seed";
 import { bus } from "./bus";
 
-const FILE = path.join(process.cwd(), "data", "demo-db.json");
+const FILE = path.join(DATA_DIR, "demo-db.json");
 const g = globalThis as unknown as { __resqDb?: Db; __resqTimer?: ReturnType<typeof setTimeout> };
 
 function load(): Db {
