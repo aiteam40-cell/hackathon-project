@@ -15,7 +15,7 @@ export default function GuidePage() {
   if (!g) notFound();
   const steps = pick(g.steps, lang), dont = pick(g.dont, lang), title = pick(g.title, lang);
   return (
-    <main className="mx-auto max-w-2xl px-4 pb-28 pt-6">
+    <main className="mx-auto max-w-2xl px-4 pb-28 pt-6" style={{ paddingBottom: "calc(7rem + var(--host-badge, 0px))" }}>
       <Link href="/help" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-fg"><ArrowLeft className="h-4 w-4" />{t("help.title")}</Link>
       <div className="mt-4 flex items-start gap-4">
         <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl" style={{ background: `${g.color}22`, color: g.color }}><Icon name={g.icon} className="h-7 w-7" aria-hidden /></span>
@@ -43,7 +43,7 @@ export default function GuidePage() {
         </div>)}
       <p className="mt-4 text-xs text-muted">{t("help.disclaimer")}</p>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg/90 px-4 py-3 backdrop-blur-md">
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg/90 px-4 py-3 backdrop-blur-md" style={{ paddingBottom: "calc(0.75rem + var(--host-badge, 0px))" }}>
         <Link href="/report" className="mx-auto flex max-w-2xl items-center justify-center gap-2 rounded-xl border border-crit/40 bg-card py-3 font-semibold text-crit transition active:scale-[.98]"><Siren className="h-5 w-5" />{t("help.report")}</Link>
       </div>
     </main>

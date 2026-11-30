@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { Geist, Geist_Mono, Noto_Sans_Devanagari, Noto_Sans_Kannada, Noto_Sans_Tamil, Noto_Sans_Telugu } from "next/font/google";
 import { AppToaster } from "@/components/AppToaster";
+import { HostBadgeSpacer } from "@/components/HostBadgeSpacer";
 import { ThemeProvider } from "@/lib/theme";
 import { THEME_COOKIE, type Theme } from "@/lib/theme-const";
 import { I18nProvider } from "@/lib/i18n/provider";
@@ -31,7 +32,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={lang} data-theme={theme} data-text={a11y.text} data-contrast={a11y.contrast ? "high" : "normal"} data-motion={a11y.motion ? "reduce" : "normal"} suppressHydrationWarning className={`${sans.variable} ${mono.variable} ${deva.variable} ${knda.variable} ${taml.variable} ${telu.variable}`}>
       <body className="min-h-screen bg-bg text-fg">
-        <ThemeProvider initial={theme}><I18nProvider initial={lang}><A11yProvider initial={a11y}>{children}<AppToaster /></A11yProvider></I18nProvider></ThemeProvider>
+        <ThemeProvider initial={theme}><I18nProvider initial={lang}><A11yProvider initial={a11y}>{children}<AppToaster /><HostBadgeSpacer /></A11yProvider></I18nProvider></ThemeProvider>
       </body>
     </html>
   );

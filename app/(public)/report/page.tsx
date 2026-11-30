@@ -136,7 +136,7 @@ export default function ReportPage() {
   };
 
   return (
-    <main className="mx-auto max-w-xl px-4 pb-28 pt-6 sm:pt-10">
+    <main className="mx-auto max-w-xl px-4 pb-28 pt-6 sm:pt-10" style={{ paddingBottom: "calc(7rem + var(--host-badge, 0px))" }}>
       <h1 className="text-3xl font-bold tracking-tight">{t("rv.title")}</h1><p className="mt-1 text-sm text-muted">{t("home.reportHint")}</p>
       <a href="tel:112" className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-crit/30 bg-crit/8 px-4 py-2.5 text-sm"><span className="text-crit">{t("notice").split(/[.।]\s/)[0]}.</span><span className="shrink-0 rounded-lg bg-crit px-3 py-1.5 font-semibold text-white">112</span></a>
       <AreaAlerts className="mt-3" />
@@ -222,7 +222,7 @@ export default function ReportPage() {
       )}
 
       {/* Send — sticky so it is always one tap away on a phone */}
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg/90 px-4 py-3 backdrop-blur-md">
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg/90 px-4 py-3 backdrop-blur-md" style={{ paddingBottom: "calc(0.75rem + var(--host-badge, 0px))" }}>
         <div className="mx-auto max-w-xl">
           <Button type="button" size="lg" variant="danger" className="h-14 w-full text-base" loading={submitting} disabled={!hasContent} onClick={submit}><Siren className="h-5 w-5" />{t("rv.send")}</Button>
         </div>
