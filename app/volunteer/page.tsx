@@ -19,6 +19,7 @@ import { CERTIFICATIONS, SERVICE_AREAS, SKILLS } from "@/lib/constants";
 import { timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { burst } from "@/lib/client/burst";
+import { applyRoleTheme } from "@/lib/roles-ui";
 import type { Notification, Volunteer, VolunteerAssignment, Incident } from "@/lib/types";
 
 type Task = VolunteerAssignment & { eligible: boolean; ineligibleReason?: string; incident: Pick<Incident, "ref" | "category" | "priority" | "urgency" | "locality" | "status" | "lat" | "lng"> & { distanceKm: number } };
@@ -28,6 +29,7 @@ export default function VolunteerHome() {
   const router = useRouter();
   const [s, setS] = useState<VState | null>(null); const [err, setErr] = useState(""); const [tab, setTab] = useState<"available" | "assigned" | "completed">("assigned");
   const [busy, setBusy] = useState<string | null>(null); const [complete, setComplete] = useState<Task | null>(null); const [note, setNote] = useState(""); const [edit, setEdit] = useState(false); const [live, setLive] = useState(false);
+  useEffect(() => { applyRoleTheme("volunteer"); return () => applyRoleTheme(null); }, []);
   const first = useRef(true);
   const load = useCallback(async () => { try { const d = await api<VState>("/api/volunteer/state"); setS(d); setErr(""); if (first.current) { first.current = false; if (!d.assigned.length) setTab("available"); } } catch (e) { setErr((e as Error).message); } }, []);
   useEffect(() => { void load(); const es = new EventSource("/api/stream"); es.addEventListener("hello", () => setLive(true)); es.addEventListener("change", () => void load()); es.onerror = () => setLive(false); const t = setInterval(load, 20000); return () => { es.close(); clearInterval(t); }; }, [load]);
@@ -39,8 +41,8 @@ export default function VolunteerHome() {
   return (
     <MotionConfig reducedMotion="user">
       <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-line bg-bg/85 px-4 backdrop-blur-md lg:px-8">
-        <LogoLink href="/volunteer" className="flex items-center gap-2.5 text-[15px] font-bold tracking-wide"><span className="grid h-9 w-9 place-items-center rounded-lg bg-gradient-to-br from-brand to-[#2358c9]"><Siren className="h-5 w-5 text-white" /></span>RESQ <span className="rounded border border-line px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted">Volunteer</span></LogoLink>
-        <div className="flex items-center gap-2"><LanguageSwitcher /><A11yMenu /><ThemeToggle /><Badge tone={live ? "green" : "amber"}>{live ? "Live" : "Reconnecting"}</Badge><Button size="sm" variant="ghost" onClick={async () => { await api("/api/auth/logout", { body: {} }); router.push("/login"); router.refresh(); }}><LogOut className="h-4 w-4" />Sign out</Button></div>
+        <LogoLink href="/volunteer" className="flex items-center gap-2.5 text-[15px] font-bold tracking-wide"><span className="grid h-9 w-9 place-items-center rounded-lg bg-brand"><Siren className="h-5 w-5 text-white" /></span><span className="leading-tight">RESQ<span className="block whitespace-nowrap text-[10px] font-semibold uppercase tracking-[.14em] text-brand">Volunteer Hub</span></span></LogoLink>
+        <div className="flex items-center gap-1.5"><LanguageSwitcher compact /><A11yMenu /><span className="hidden sm:contents"><ThemeToggle /><Badge tone={live ? "green" : "amber"}>{live ? "Live" : "Reconnecting"}</Badge></span><Button size="sm" variant="ghost" aria-label="Sign out" onClick={async () => { await api("/api/auth/logout", { body: {} }); router.push("/"); router.refresh(); }}><LogOut className="h-4 w-4" /><span className="hidden sm:inline">Sign out</span></Button></div>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-6 pb-20">
         {err && !s && <Card><EmptyState icon={<ShieldAlert className="h-5 w-5" />} title="Could not load your portal" body={err} action={<Button onClick={() => void load()}>Retry</Button>} /></Card>}

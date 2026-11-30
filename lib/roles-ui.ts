@@ -10,6 +10,7 @@ export const ROLE_UI: Partial<Record<Role, RoleUI>> = {
     main: ["/command-center", "/incidents", "/dispatch", "/map", "/volunteers", "/teams", "/supplies"] },
   responder: { name: "Field Unit", tagline: "Your assignments, on the move", accent: "#10b981", accentSoft: "rgba(16,185,129,.14)", home: "/responder",
     main: ["/responder", "/map", "/incidents", "/supplies"] },
+  volunteer: { name: "Volunteer Hub", tagline: "Help your neighbours, safely", accent: "#f59e0b", accentSoft: "rgba(245,158,11,.14)", home: "/volunteer", main: ["/volunteer"] },
   admin: { name: "Admin Control", tagline: "People, verification and oversight", accent: "#8b5cf6", accentSoft: "rgba(139,92,246,.14)", home: "/admin",
     main: ["/admin", "/command-center", "/users", "/volunteers", "/analytics", "/activity", "/settings"] },
 };

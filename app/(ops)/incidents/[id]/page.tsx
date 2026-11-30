@@ -18,6 +18,7 @@ import { DispatchDialog } from "@/components/ops/dispatch-dialog";
 import { DuplicateReview } from "@/components/ops/duplicate-review";
 import { TeamChat } from "@/components/ops/TeamChat";
 import { HazardPanel } from "@/components/ops/HazardPanel";
+import { CallerScript } from "@/components/ops/CallerScript";
 import { askAI } from "@/components/ops/CommandAssistant";
 import { burst } from "@/lib/client/burst";
 import { MessageSquare } from "lucide-react";
@@ -185,6 +186,8 @@ export default function IncidentDetail() {
                   {a.notes && <p className="text-xs text-muted">“{a.notes}”</p>}
                   <div className="flex gap-2">{nxt && <Button size="sm" loading={busy === a.id} onClick={() => run(a.id, () => api(`/api/dispatch/${a.id}/status`, { body: { status: nxt.to } }), `${resName(a.resourceId)} ${nxt.to.replace("_", " ")}`)}>{nxt.label}</Button>}
                     {isDispatcher && nxt && <Button size="sm" variant="ghost" onClick={() => run(a.id + "x", () => api(`/api/dispatch/${a.id}/status`, { body: { status: "cancelled" } }), "Assignment cancelled")}>Cancel</Button>}</div></li>); })}</ul>)}</Card>
+
+          {isDispatcher && !closed && <Card><CallerScript inc={inc} onSaved={refresh} /></Card>}
 
           <Card className="overflow-hidden"><CardHeader title={<span className="flex items-center gap-2"><MessageSquare className="h-4 w-4 text-brand" />Team chat</span>} subtitle="Live with assigned responders" />
             <TeamChat incidentId={inc.id} messages={state.messages.filter((m) => m.incidentId === inc.id)} meId={user.id} onSent={refresh} disabled={closed} /></Card>
