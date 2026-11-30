@@ -10,8 +10,11 @@ export interface OpsAnswer {
   text: string;                                   // short markdown-lite: **bold**, line breaks, "• " bullets
   incidents?: { ref: string; label: string; urgency: number; flag?: string }[];
   actions?: { label: string; href: string }[];
+  /** A prepared action the dispatcher can confirm with one click. The assistant never executes it by itself. */
+  proposal?: Proposal;
   intent: string;
 }
+export interface Proposal { kind: "assign" | "resolve" | "urgency" | "note" | "message" | "verify" | "volunteer" | "status"; title: string; detail: string; endpoint: string; body: Record<string, unknown>; confirm: string; danger?: boolean }
 
 const ACTIVE = ["reported", "triaged", "dispatched", "en_route", "in_progress"];
 const active = (s: OpsState) => s.incidents.filter((i) => ACTIVE.includes(i.status));
@@ -23,11 +26,17 @@ const row = (i: Incident, flag?: string) => ({ ref: i.ref, label: `${CATEGORIES[
 
 const CAT_WORDS: [Category, RegExp][] = [["fire", /fire|smoke/i], ["flood", /flood|water/i], ["accident", /accident|crash|road/i], ["medical", /medical|injur|patient|health/i], ["crime", /crime|safety|police|theft/i], ["missing", /missing|lost/i], ["disaster", /storm|tree|collapse|disaster/i]];
 
-export function answerOps(qRaw: string, s: OpsState, nowMs = Date.now()): OpsAnswer {
-  const q = qRaw.trim().toLowerCase();
+export function answerOps(qRaw: string, s: OpsState, nowMs = Date.now(), canAct = false): OpsAnswer {
+  const q = qRaw.trim().toLowerCase().replace(/^\//, "");
   const act = active(s);
   const refMatch = qRaw.match(/RQ-?\s?(\d{3,6})/i);
   const target = refMatch ? s.incidents.find((i) => i.ref.toLowerCase() === `rq-${refMatch[1]}`) : undefined;
+  // In commands, "the most urgent" / "top incident" means the highest-urgency incident nobody is helping yet.
+  const cmdTarget = target ?? (/most urgent|top incident|highest/.test(q) ? [...act].filter((i) => !helping(s, i)).sort((a, b) => urgencyOf(b) - urgencyOf(a))[0] : undefined);
+
+  // ── Commands that change things (dispatchers/admins; one-click confirm) ──
+  const cmd = command(q, qRaw, cmdTarget, s, canAct);
+  if (cmd) return cmd;
 
   // ── Incident-specific questions ──
   if (refMatch && !target) return { intent: "unknown_ref", text: `I can't find **RQ-${refMatch[1]}**. Check the reference — or ask "what's most urgent?"` };
@@ -98,7 +107,7 @@ export function answerOps(qRaw: string, s: OpsState, nowMs = Date.now()): OpsAns
 
   return {
     intent: "help",
-    text: "I can read the live board and help you decide. Try:\n• **What's most urgent?**\n• **Who should I send to RQ-1030?**\n• **Summarise RQ-1026**\n• **Any escalations?** · **Show hotspots**\n• **Available ambulances** · **Response times**\n• **Write the shift handover**",
+    text: "**Ask me:**\n• What's most urgent? · Any escalations? · Show hotspots\n• Who should I send to RQ-1030? · Summarise RQ-1026\n• Available ambulances · Response times · Write the shift handover\n**Or give a command** (you confirm before anything happens):\n• assign best unit to RQ-1030 · assign F-22 to the most urgent\n• set RQ-1027 urgency 9 because caller says unconscious\n• message RQ-1030 Approach from the north gate\n• note RQ-1030 Second caller confirms two injured\n• verify RQ-1030 · ask volunteer RQ-1026 · resolve RQ-1030",
   };
 }
 
@@ -148,4 +157,58 @@ export function handoverReport(s: OpsState, nowMs = Date.now()): string {
     `**In progress (${act.filter((i) => helping(s, i)).length}):**\n${act.filter((i) => helping(s, i)).slice(0, 6).map((i) => `• ${i.ref} — ${INCIDENT_STATUSES[i.status].label}, ${i.locality}`).join("\n")}`,
     `Resources: ${s.resources.filter((r) => r.status === "available").length}/${s.resources.length} units free · ${s.volunteers.filter((v) => v.availability === "available").length} volunteers available.`,
   ].filter(Boolean).join("\n\n");
+}
+
+
+/* ───────────────────────── Commands ───────────────────────── */
+const ref = (i: Incident) => i.ref;
+function findUnit(q: string, s: OpsState) {
+  return s.resources.find((r) => q.includes(r.id.toLowerCase()) || q.includes(r.name.toLowerCase()) || q.includes(r.name.split(" ").pop()!.toLowerCase()));
+}
+
+/** Parses action commands ("assign …", "resolve …", "set urgency …", "message …", "note …", "verify …", "ask volunteer …"). */
+function command(q: string, raw: string, i: Incident | undefined, s: OpsState, canAct: boolean): OpsAnswer | null {
+  const verb = q.match(/^(assign|dispatch|send|resolve|close|set|urgency|priority|message|msg|tell|note|verify|confirm|ask|offer|mark|escalate)\b/)?.[1];
+  if (!verb) return null;
+  if (!canAct) return { intent: "cmd_denied", text: "Commands that change incidents are for dispatchers and admins. I can still answer questions." };
+  if (!i) return { intent: "cmd_need_ref", text: `Which incident? Add a reference, e.g. **${verb} RQ-1030** — or say **${verb} the most urgent**.` };
+  if (["resolved", "merged"].includes(i.status)) return { intent: "cmd_closed", text: `**${i.ref}** is already ${i.status}.` };
+  const afterRef = raw.replace(/^\/?\s*\w+\s*/, "").replace(/RQ-?\s?\d{3,6}/i, "").replace(/^(to|the most urgent|most urgent|top incident)\s*/i, "").trim();
+
+  if (verb === "assign" || verb === "dispatch" || verb === "send") {
+    const named = findUnit(q, s);
+    const unit = named ?? recommendResources(i, s.resources, 1)[0]?.resource;
+    if (!unit) return { intent: "cmd_nounit", text: `No suitable unit is free for **${i.ref}** right now. Try **ask volunteer ${i.ref}**.` };
+    if (unit.status !== "available") return { intent: "cmd_busy", text: `**${unit.name}** is ${unit.status.replace("_", " ")}. Say **assign best unit to ${i.ref}** to use the top available one.` };
+    const rec = recommendResources(i, s.resources, 3).find((r) => r.resource.id === unit.id);
+    return { intent: "cmd_assign", text: `Ready to assign **${unit.name}** to **${ref(i)}** (${CATEGORIES[i.category].label}, ${i.locality}, urgency ${urgencyOf(i)}/10).${rec ? ` ${rec.distanceKm} km away, ~${rec.etaMin} min.` : ""}`,
+      proposal: { kind: "assign", title: `Assign ${unit.name}`, detail: `${ref(i)} · ${i.locality}`, endpoint: "/api/dispatch/assign", body: { incidentId: i.id, resourceId: unit.id, notes: "Assigned from the AI Command Bar", confirmCritical: true }, confirm: urgencyOf(i) >= 8 ? "I've reviewed this critical incident — assign" : "Confirm assignment" } };
+  }
+  if (verb === "resolve" || verb === "close" || (verb === "mark" && /resolv|done|closed/.test(q))) {
+    return { intent: "cmd_resolve", text: `Resolve **${ref(i)}**? This releases its units and closes open volunteer tasks.`, proposal: { kind: "resolve", title: `Resolve ${ref(i)}`, detail: i.locality, endpoint: `/api/incidents/${i.id}/resolve`, body: { note: afterRef || "Resolved from the AI Command Bar" }, confirm: "Resolve incident", danger: true } };
+  }
+  if (verb === "set" || verb === "urgency" || verb === "priority" || verb === "escalate") {
+    const n = Number(q.match(/\b(10|[1-9])\b(?!\d)/g)?.filter((x) => !q.includes(`rq-${x}`)).pop() ?? (verb === "escalate" ? Math.min(10, urgencyOf(i) + 2) : NaN));
+    if (!n || n < 1 || n > 10) return { intent: "cmd_need_n", text: `What urgency (1–10)? e.g. **set ${ref(i)} urgency 9 because caller says unconscious**.` };
+    const reason = raw.match(/because (.+)/i)?.[1] ?? "Updated from the AI Command Bar after dispatcher review";
+    return { intent: "cmd_urgency", text: `Change **${ref(i)}** urgency from **${urgencyOf(i)}/10** to **${n}/10**? Your score overrides the AI.`, proposal: { kind: "urgency", title: `Urgency ${urgencyOf(i)} → ${n}`, detail: reason, endpoint: `/api/incidents/${i.id}/priority`, body: { urgency: n, reason }, confirm: "Save urgency" } };
+  }
+  if (verb === "message" || verb === "msg" || verb === "tell") {
+    if (afterRef.length < 2) return { intent: "cmd_need_text", text: `What should I send? e.g. **message ${ref(i)} Approach from the north gate**.` };
+    return { intent: "cmd_message", text: `Send this to the team on **${ref(i)}**:\n“${afterRef}”`, proposal: { kind: "message", title: "Send team message", detail: afterRef, endpoint: `/api/incidents/${i.id}/messages`, body: { body: afterRef }, confirm: "Send message" } };
+  }
+  if (verb === "note") {
+    if (afterRef.length < 2) return { intent: "cmd_need_text", text: `What's the note? e.g. **note ${ref(i)} Second caller confirms two injured**.` };
+    return { intent: "cmd_note", text: `Add an internal note to **${ref(i)}**:\n“${afterRef}”`, proposal: { kind: "note", title: "Add internal note", detail: afterRef, endpoint: `/api/incidents/${i.id}/notes`, body: { body: afterRef }, confirm: "Add note" } };
+  }
+  if (verb === "verify" || verb === "confirm") {
+    return { intent: "cmd_verify", text: `Mark **${ref(i)}** as **verified** (confirmed genuine)?`, proposal: { kind: "verify", title: `Verify ${ref(i)}`, detail: afterRef || "Confirmed via Command Bar", endpoint: `/api/incidents/${i.id}/verify`, body: { status: "verified", note: afterRef || "Confirmed from the AI Command Bar" }, confirm: "Mark verified" } };
+  }
+  if (verb === "ask" || verb === "offer") {
+    const v = recommendVolunteers(i, s.volunteers, 1)[0];
+    if (!v) return { intent: "cmd_novol", text: `No suitable volunteer is available for **${ref(i)}** (or volunteers aren't allowed for this type).` };
+    return { intent: "cmd_volunteer", text: `Ask **${v.volunteer.name}**${v.volunteer.verified ? " ✓" : ""} (~${v.distanceKm} km, ${v.matched.join(", ")}) to help on **${ref(i)}**?`,
+      proposal: { kind: "volunteer", title: `Ask ${v.volunteer.name.split(" ")[0]}`, detail: v.matched.join(", "), endpoint: `/api/incidents/${i.id}/volunteer-tasks`, body: { title: `Assist at ${CATEGORIES[i.category].label.toLowerCase()} — ${i.locality}`, requiredSkill: v.matched[0], risk: v.risk, volunteerId: v.volunteer.id }, confirm: "Send request" } };
+  }
+  return null;
 }

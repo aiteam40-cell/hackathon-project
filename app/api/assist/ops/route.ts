@@ -9,7 +9,7 @@ import { urgencyOf } from "@/lib/constants";
 export const POST = route(OPS, async ({ req, user }) => {
   const { q } = z.object({ q: z.string().max(500) }).parse(await body(req));
   const state = opsStateFor(user);
-  const a = answerOps(q, state);
+  const a = answerOps(q, state, Date.now(), user.role === "dispatcher" || user.role === "admin");
   if (a.intent === "help" && q.trim().length > 3 && aiConfigured()) {
     const ctx = state.incidents.filter((i) => !["resolved", "merged"].includes(i.status)).slice(0, 60)
       .map((i) => `${i.ref} | ${i.category} | ${i.locality} | urgency ${urgencyOf(i)} | ${i.status} | ${i.aiSummary.slice(0, 120)}`).join("\n");

@@ -17,6 +17,7 @@ import { EmptyState, Mono, Skeleton } from "@/components/ui/misc";
 import { DispatchDialog } from "@/components/ops/dispatch-dialog";
 import { DuplicateReview } from "@/components/ops/duplicate-review";
 import { TeamChat } from "@/components/ops/TeamChat";
+import { askAI } from "@/components/ops/CommandAssistant";
 import { burst } from "@/lib/client/burst";
 import { MessageSquare } from "lucide-react";
 import { ASSIGNMENT_STATUSES, CATEGORIES, INCIDENT_STATUSES, PRIORITIES, RESOURCE_TYPES, SKILLS, URGENCY_COLOR, priorityFromUrgency, urgencyOf } from "@/lib/constants";
@@ -82,6 +83,12 @@ export default function IncidentDetail() {
         )}
       </div>
 
+      {!closed && (
+        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-brand/30 bg-brand/5 px-3 py-2.5">
+          <span className="flex items-center gap-1.5 text-xs font-semibold text-brand"><Sparkles className="h-3.5 w-3.5" />AI Copilot</span>
+          {[`Summarise ${inc.ref}`, `Who should I send to ${inc.ref}?`, ...(isDispatcher ? [`Assign best unit to ${inc.ref}`, `Ask volunteer for ${inc.ref}`] : [])].map((c) => (
+            <button key={c} onClick={() => askAI(c)} className="rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs font-medium transition hover:border-brand/40">{c.replace(` ${inc.ref}`, "").replace(/ (to|for)(\?)?$/, "$2")}</button>))}
+        </div>)}
       {primary && <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-line bg-elev px-4 py-3 text-sm"><GitMerge className="h-4 w-4 text-brand" /><span className="flex-1">This report was merged into <Link className="font-mono text-brand hover:underline" href={`/incidents/${primary.ref}`}>{primary.ref}</Link> as a duplicate.</span>
         {isDispatcher && <Button size="sm" variant="outline" loading={busy === "split"} onClick={() => run("split", () => api(`/api/incidents/${inc.id}/split`, { method: "POST", body: {} }), `${inc.ref} is a separate incident again`)}><Split className="h-3.5 w-3.5" />Not a duplicate — split</Button>}</div>}
 

@@ -3,15 +3,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import gsap from "gsap";
 import { AnimatePresence, motion } from "motion/react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Activity, AlertOctagon, Ambulance, HandHelping, Flame, Siren as SirenIcon, CheckCircle2, Clock, Siren, Truck, X, ArrowUpRight, GitMerge, UserCheck, RefreshCw, CircleCheck, Plus } from "lucide-react";
 import { useOps } from "@/lib/client/ops";
-import { prefersReducedMotion } from "@/lib/a11y";
 import { computeMetrics, isActive } from "@/lib/client/metrics";
 import { MetricCard } from "@/components/ops/metric-card";
 import { AreaEvents } from "@/components/ops/AreaEvents";
+import { CommandBar } from "@/components/ops/CommandBar";
 import { HandoverDialog } from "@/components/ops/HandoverDialog";
 import { FileText } from "lucide-react";
 import { IncidentCard } from "@/components/ops/incident-card";
@@ -49,24 +48,8 @@ export default function CommandCenter() {
   const mapRef = useRef<HTMLDivElement>(null);
   const [queue, setQueue] = useState<"needs" | "all">("needs"); const [showFilters, setShowFilters] = useState(false); const [showRes, setShowRes] = useState(true); const [heat, setHeat] = useState(false);
   const root = useRef<HTMLDivElement>(null);
-  const played = useRef(false);
-  const ready = !!state;
 
-  useEffect(() => {
-    if (!ready || played.current || !root.current) return;
-    if (prefersReducedMotion()) return;
-    played.current = true;
-    // clearProps: never leave inline opacity/transform behind, even if the timeline is interrupted.
-    const clear = { clearProps: "opacity,transform" };
-    const ctx = gsap.context(() => {
-      const tl = gsap.timeline({ defaults: { ease: "power2.out" } });
-      tl.from("[data-intro=title]", { opacity: 0, y: 12, duration: 0.45, ...clear })
-        .from("[data-intro=metric]", { opacity: 0, y: 16, duration: 0.4, stagger: 0.07, ...clear }, "-=0.2")
-        .from("[data-intro=map]", { opacity: 0, duration: 0.6, ...clear }, "-=0.2")
-        .from("[data-intro=feed]", { opacity: 0, x: 16, duration: 0.45, ...clear }, "-=0.35");
-    }, root);
-    return () => { ctx.revert(); played.current = false; }; // dev Strict Mode re-runs effects; let the intro replay cleanly
-  }, [ready]);
+  // (The old GSAP entrance animation was removed: if the tab was in the background it could leave the dashboard blank.)
 
   const m = useMemo(() => (state ? computeMetrics(state) : null), [state]);
   const areas = useMemo(() => state ? [
@@ -122,6 +105,8 @@ export default function CommandCenter() {
           <Button variant="danger" onClick={() => router.push("/report")}><Plus className="h-4 w-4" />{t("cc.newReport")}</Button>
         </div>
       </div>
+
+      <CommandBar />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <MetricCard label={t("cc.active")} value={m.active} icon={Activity} hint={t("cc.h.active").replace("{n}", String(m.lastHour))} />

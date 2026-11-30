@@ -2,13 +2,19 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowUp, Bot, Sparkles, X } from "lucide-react";
+import { ArrowUp, Bot, Check, Sparkles, X, Zap } from "lucide-react";
+import { useOps } from "@/lib/client/ops";
+import { burst } from "@/lib/client/burst";
+import { toast } from "sonner";
 import { api } from "@/lib/client/api";
 import { cn } from "@/lib/utils";
-import type { OpsAnswer } from "@/lib/assistant/ops";
+import type { OpsAnswer, Proposal } from "@/lib/assistant/ops";
 
-type Turn = { id: number; q?: string; a?: OpsAnswer & { source?: string }; pending?: boolean };
-const SUGGEST = ["What's most urgent?", "Any escalations?", "Show hotspots", "Available ambulances", "Response times", "Write the shift handover"];
+/** Open the Command Assistant from anywhere (Command Bar, top bar, incident pages) and ask a question or command. */
+export const askAI = (q?: string) => window.dispatchEvent(new CustomEvent("resq:ask", { detail: q ?? "" }));
+
+type Turn = { id: number; q?: string; a?: OpsAnswer & { source?: string }; pending?: boolean; done?: "confirmed" | "cancelled" };
+const SUGGEST = ["What's most urgent?", "Assign best unit to the most urgent", "Any escalations?", "Show hotspots", "Ask volunteer for the most urgent", "Write the shift handover", "help"];
 
 /** Renders the assistant's markdown-lite: **bold**, line breaks and "• " bullets. No HTML injection. */
 export function RichText({ text }: { text: string }) {
@@ -23,6 +29,8 @@ export function CommandAssistant() {
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [q, setQ] = useState("");
+  const { refresh } = useOps();
+  const [running, setRunning] = useState<number | null>(null);
   const id = useRef(0); const end = useRef<HTMLDivElement>(null); const input = useRef<HTMLTextAreaElement>(null);
   useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [turns]);
   useEffect(() => { if (open) setTimeout(() => input.current?.focus(), 200); }, [open]);
@@ -31,6 +39,16 @@ export function CommandAssistant() {
     window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
   }, []);
 
+  const confirm = async (tid: number, p: Proposal, el: HTMLElement) => {
+    setRunning(tid);
+    try { await api(p.endpoint, { body: p.body }); toast.success(`${p.title} — done`); if (p.kind === "resolve" || p.kind === "assign") burst(el); setTurns((t) => t.map((x) => (x.id === tid ? { ...x, done: "confirmed" } : x))); void refresh(); }
+    catch (e) { toast.error((e as Error).message); }
+    setRunning(null);
+  };
+  useEffect(() => { // open + ask from anywhere
+    const h = (e: Event) => { setOpen(true); const text = (e as CustomEvent<string>).detail; if (text) void ask(text); };
+    window.addEventListener("resq:ask", h); return () => window.removeEventListener("resq:ask", h);
+  });
   const ask = async (text: string) => {
     const question = text.trim(); if (!question) return;
     const tid = ++id.current; setQ("");
@@ -42,8 +60,7 @@ export function CommandAssistant() {
   return (
     <>
       <motion.button onClick={() => setOpen(true)} whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} aria-label="Open AI Command Assistant (Ctrl+K)"
-        style={{ bottom: "calc(5rem + var(--host-badge, 0px))" }}
-        className="fixed right-4 z-40 flex items-center gap-2 rounded-full bg-gradient-to-br from-brand to-[#7c5cff] py-3 pl-3 pr-4 text-sm font-semibold text-white shadow-[0_14px_32px_-10px_rgba(91,61,214,.9)] lg:!bottom-6">
+        className="ai-fab fixed right-4 z-40 flex items-center gap-2 rounded-full bg-gradient-to-br from-brand to-[#7c5cff] py-3 pl-3 pr-4 text-sm font-semibold text-white shadow-[0_14px_32px_-10px_rgba(91,61,214,.9)] bottom-[calc(5rem+var(--host-badge,0px))] lg:bottom-[calc(1.5rem+var(--host-badge,0px))]">
         <span className="relative grid h-7 w-7 place-items-center rounded-full bg-white/20"><span className="absolute inset-0 animate-ping rounded-full bg-white/25 [animation-duration:3s]" /><Sparkles className="relative h-4 w-4" /></span>
         <span className="hidden sm:inline">Ask AI</span><kbd className="hidden rounded bg-white/20 px-1.5 text-[10px] lg:inline">⌘K</kbd>
       </motion.button>
@@ -64,7 +81,7 @@ export function CommandAssistant() {
                   <div className="text-center">
                     <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="mx-auto mt-6 grid h-16 w-16 place-items-center rounded-3xl bg-gradient-to-br from-brand to-[#7c5cff] text-white"><Sparkles className="h-8 w-8" /></motion.div>
                     <p className="mt-4 font-semibold">How can I help you coordinate?</p>
-                    <p className="mt-1 text-sm text-muted">Ask about priorities, responders, hotspots — or an incident like “RQ-1030”.</p>
+                    <p className="mt-1 text-sm text-muted">Ask about priorities, responders and hotspots — or give a command like <b className="text-fg">assign best unit to RQ-1030</b>. You confirm every action.</p>
                   </div>)}
                 {turns.map((t) => (
                   <div key={t.id} className="space-y-2">
@@ -79,6 +96,16 @@ export function CommandAssistant() {
                             {i.flag && <span className="shrink-0 text-[10px] font-medium text-warn">{i.flag}</span>}
                           </Link></li>))}</ul> : null}
                         {t.a.actions?.length ? <div className="flex flex-wrap gap-2 pt-1">{t.a.actions.map((a) => <Link key={a.href + a.label} href={a.href} onClick={() => setOpen(false)} className="rounded-lg bg-brand/12 px-3 py-1.5 text-xs font-semibold text-brand hover:bg-brand/20">{a.label}</Link>)}</div> : null}
+                        {t.a.proposal && (
+                          <div className={cn("mt-1 rounded-xl border p-3", t.a.proposal.danger ? "border-crit/40 bg-crit/5" : "border-brand/40 bg-brand/5")}>
+                            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-fg"><Zap className="h-3.5 w-3.5 text-brand" />Prepared action</p>
+                            <p className="mt-1 font-semibold text-fg">{t.a.proposal.title}</p><p className="text-xs">{t.a.proposal.detail}</p>
+                            {t.done ? <p className={cn("mt-2 flex items-center gap-1.5 text-xs font-semibold", t.done === "confirmed" ? "text-ok" : "text-muted")}>{t.done === "confirmed" ? <><Check className="h-3.5 w-3.5" />Done — recorded in the audit log</> : "Cancelled"}</p> : (
+                              <div className="mt-3 flex gap-2">
+                                <button disabled={running === t.id} onClick={(e) => confirm(t.id, t.a!.proposal!, e.currentTarget)} className={cn("flex-1 rounded-lg px-3 py-2 text-sm font-semibold text-white disabled:opacity-60", t.a.proposal.danger ? "bg-crit" : "bg-brand")}>{running === t.id ? "Working…" : t.a.proposal.confirm}</button>
+                                <button onClick={() => setTurns((x) => x.map((y) => (y.id === t.id ? { ...y, done: "cancelled" } : y)))} className="rounded-lg border border-line px-3 py-2 text-sm">Cancel</button>
+                              </div>)}
+                          </div>)}
                         {t.a.source === "claude" && <p className="text-[10px] text-muted/70">Answered by Claude from live data</p>}
                       </motion.div>)}
                   </div>))}
