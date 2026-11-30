@@ -4,7 +4,7 @@ import { findDuplicates } from "../ai/duplicates";
 import { haversineM } from "../geo";
 import type {
   Assignment, AssignmentStatus, Attachment, AuditLog, Category, DuplicatePair, Incident, IncidentNote, IncidentStatus, Notification,
-  Priority, Resource, ResourceType, Settings, TimelineEvent, UserProfile, Volunteer, VolunteerAssignment, AreaEvent } from "../types";
+  Priority, Resource, ResourceType, Settings, TimelineEvent, UserProfile, Volunteer, VolunteerAssignment, AreaEvent, Message } from "../types";
 
 export interface Db {
   incidents: Incident[];
@@ -21,6 +21,7 @@ export interface Db {
   users: UserProfile[];
   settings: Settings;
   areaEvents: AreaEvent[];
+  messages: Message[];
   version: number;
   nextRef: number;
   lastSim: number;
@@ -125,7 +126,7 @@ export function buildSeed(): Db {
   const pick = <T,>(a: T[]) => a[Math.floor(R() * a.length)];
   const db: Db = {
     incidents: [], duplicates: [], resources: [], assignments: [], volunteers: [], volunteerAssignments: [], notifications: [], timeline: [],
-    notes: [], attachments: [], audit: [], users: [], settings: { ...defaultSettings }, areaEvents: [], version: 1, nextRef: 1020, lastSim: now,
+    notes: [], attachments: [], audit: [], users: [], settings: { ...defaultSettings }, areaEvents: [], messages: [], version: 1, nextRef: 1020, lastSim: now,
   };
   const tl = (incidentId: string, type: TimelineEvent["type"], message: string, actor: string, at: number) =>
     db.timeline.push({ id: id(), incidentId, type, message, actor, createdAt: iso(at) });
@@ -254,7 +255,7 @@ export function buildSeed(): Db {
   db.users = [
     { id: "u-admin", name: "Meera Iyer", email: "admin@resq.demo", role: "admin", active: true, demo: true },
     { id: "u-dispatch", name: "Arjun Rao", email: "dispatch@resq.demo", role: "dispatcher", active: true, demo: true },
-    { id: "u-responder", name: "Kiran Shetty", email: "responder@resq.demo", role: "responder", active: true, demo: true },
+    { id: "u-responder", name: "Kiran Shetty", email: "responder@resq.demo", role: "responder", active: true, resourceId: "AMB-01", demo: true },
     { id: "u-volunteer", name: "Ananya Gowda", email: "volunteer@resq.demo", role: "volunteer", active: true, volunteerId: "vol-1", demo: true },
   ];
 

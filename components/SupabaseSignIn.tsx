@@ -28,7 +28,7 @@ export function SupabaseSignIn() {
 
   const bridge = async () => {
     const r = await api<{ role: string }>("/api/auth/supabase", { method: "POST", body: {} });
-    router.push(r.role === "volunteer" ? "/volunteer" : "/command-center"); router.refresh();
+    router.push(r.role === "volunteer" ? "/volunteer" : r.role === "responder" ? "/responder" : "/command-center"); router.refresh();
   };
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true); setMsg("");

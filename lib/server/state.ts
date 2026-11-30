@@ -39,6 +39,7 @@ export function opsStateFor(user: SessionUser): OpsState {
     settings: db.settings,
     areaClusters: currentClusters(),
     areaEvents: db.areaEvents ?? [],
+    messages: db.messages ?? [],
     integrations: { ai: aiConfigured() && db.settings.aiMode === "auto" ? "claude" : "rules", supabase: supabaseConfigured, mode: "demo" },
   };
 }

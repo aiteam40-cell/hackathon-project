@@ -1,2 +1,2 @@
-import { Landing } from "@/components/landing/Landing";
-export default function Home() { return <Landing />; }
+import { Chooser } from "@/components/landing/Chooser";
+export default function Home() { return <Chooser />; }

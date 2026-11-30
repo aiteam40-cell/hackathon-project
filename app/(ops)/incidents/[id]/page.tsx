@@ -16,6 +16,9 @@ import { Field, Select, Textarea, Input } from "@/components/ui/fields";
 import { EmptyState, Mono, Skeleton } from "@/components/ui/misc";
 import { DispatchDialog } from "@/components/ops/dispatch-dialog";
 import { DuplicateReview } from "@/components/ops/duplicate-review";
+import { TeamChat } from "@/components/ops/TeamChat";
+import { burst } from "@/lib/client/burst";
+import { MessageSquare } from "lucide-react";
 import { ASSIGNMENT_STATUSES, CATEGORIES, INCIDENT_STATUSES, PRIORITIES, RESOURCE_TYPES, SKILLS, URGENCY_COLOR, priorityFromUrgency, urgencyOf } from "@/lib/constants";
 import { recommendVolunteers, volunteersAllowed } from "@/lib/ai/recommend";
 import { formatDateTime, formatDistance, timeAgo } from "@/lib/format";
@@ -173,6 +176,9 @@ export default function IncidentDetail() {
                   <div className="flex gap-2">{nxt && <Button size="sm" loading={busy === a.id} onClick={() => run(a.id, () => api(`/api/dispatch/${a.id}/status`, { body: { status: nxt.to } }), `${resName(a.resourceId)} ${nxt.to.replace("_", " ")}`)}>{nxt.label}</Button>}
                     {isDispatcher && nxt && <Button size="sm" variant="ghost" onClick={() => run(a.id + "x", () => api(`/api/dispatch/${a.id}/status`, { body: { status: "cancelled" } }), "Assignment cancelled")}>Cancel</Button>}</div></li>); })}</ul>)}</Card>
 
+          <Card className="overflow-hidden"><CardHeader title={<span className="flex items-center gap-2"><MessageSquare className="h-4 w-4 text-brand" />Team chat</span>} subtitle="Live with assigned responders" />
+            <TeamChat incidentId={inc.id} messages={state.messages.filter((m) => m.incidentId === inc.id)} meId={user.id} onSent={refresh} disabled={closed} /></Card>
+
           <Card><CardHeader title="Internal notes" subtitle="Visible to staff only" />
             <div className="space-y-3 p-4"><div className="flex gap-2"><Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add a note…" aria-label="New internal note" onKeyDown={(e) => e.key === "Enter" && note.trim().length > 1 && run("note", async () => { await api(`/api/incidents/${inc.id}/notes`, { body: { body: note } }); setNote(""); }, "Note added")} />
               <Button size="icon" variant="secondary" aria-label="Add note" disabled={note.trim().length < 2} loading={busy === "note"} onClick={() => run("note", async () => { await api(`/api/incidents/${inc.id}/notes`, { body: { body: note } }); setNote(""); }, "Note added")}><MessageSquarePlus className="h-4 w-4" /></Button></div>
@@ -240,7 +246,7 @@ function ResolveDialog({ open, onClose, incidentId, onDone, openTasks, activeAss
     <Dialog open={open} onOpenChange={(o) => !o && onClose()} title="Resolve incident" description="This closes the incident, releases assigned resources and is recorded in the audit log.">
       <div className="space-y-3">{(openTasks > 0 || activeAssignments > 0) && <p className="rounded-lg border border-warn/30 bg-warn/10 p-3 text-xs text-warn">{activeAssignments} active assignment(s) will be completed and {openTasks} open volunteer task(s) closed.</p>}
         <Field label="Resolution note (optional)"><Textarea value={note} onChange={(e) => setNote(e.target.value)} /></Field>
-        <div className="flex justify-end gap-2"><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="success" loading={busy} onClick={async () => { setBusy(true); const ok = await act(() => api(`/api/incidents/${incidentId}/resolve`, { body: { note: note || undefined } }), "Incident resolved"); setBusy(false); if (ok) { onDone(); onClose(); } }}>Resolve incident</Button></div></div>
+        <div className="flex justify-end gap-2"><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="success" loading={busy} onClick={async (e) => { const el = e.currentTarget; setBusy(true); const ok = await act(() => api(`/api/incidents/${incidentId}/resolve`, { body: { note: note || undefined } }), "Incident resolved"); setBusy(false); if (ok) { burst(el); onDone(); onClose(); } }}>Resolve incident</Button></div></div>
     </Dialog>
   );
 }

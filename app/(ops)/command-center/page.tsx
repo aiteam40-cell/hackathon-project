@@ -12,6 +12,8 @@ import { prefersReducedMotion } from "@/lib/a11y";
 import { computeMetrics, isActive } from "@/lib/client/metrics";
 import { MetricCard } from "@/components/ops/metric-card";
 import { AreaEvents } from "@/components/ops/AreaEvents";
+import { HandoverDialog } from "@/components/ops/HandoverDialog";
+import { FileText } from "lucide-react";
 import { IncidentCard } from "@/components/ops/incident-card";
 import { DashboardSkeleton } from "@/components/ops/skeletons";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -41,6 +43,8 @@ export default function CommandCenter() {
   const [sel, setSel] = useState<string | null>(null);
   const [cats, setCats] = useState<Set<Category>>(new Set(CATEGORY_KEYS));
   const [pris, setPris] = useState<Set<Priority>>(new Set(["P0", "P1", "P2", "P3"]));
+  const [handover, setHandover] = useState(false);
+  useEffect(() => { if (new URLSearchParams(location.search).get("handover") === "1") setHandover(true); }, []);
   const [focus, setFocus] = useState<{ lat: number; lng: number; zoom?: number } | undefined>();
   const mapRef = useRef<HTMLDivElement>(null);
   const [queue, setQueue] = useState<"needs" | "all">("needs"); const [showFilters, setShowFilters] = useState(false); const [showRes, setShowRes] = useState(true); const [heat, setHeat] = useState(false);
@@ -113,7 +117,10 @@ export default function CommandCenter() {
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{t("cc.title")}</h1>
           <p className="mt-1 text-sm text-muted">{t("cc.subtitle")}</p>
         </div>
-        <Button variant="danger" onClick={() => router.push("/report")}><Plus className="h-4 w-4" />{t("cc.newReport")}</Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={() => setHandover(true)}><FileText className="h-4 w-4" />Handover report</Button>
+          <Button variant="danger" onClick={() => router.push("/report")}><Plus className="h-4 w-4" />{t("cc.newReport")}</Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -207,6 +214,7 @@ export default function CommandCenter() {
         <p className="border-t border-line px-4 py-2 text-[11px] text-muted">Overall 7-day average: <b className="font-mono text-fg">{isFinite(m.avgResp) ? `${m.avgResp.toFixed(1)} min` : "—"}</b></p>
       </Card>
       </div></Collapsible>
+      <HandoverDialog open={handover} onClose={() => setHandover(false)} />
     </div>
   );
 }

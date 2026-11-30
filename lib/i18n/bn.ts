@@ -118,4 +118,5 @@ export const bn: Partial<Record<Key, string>> = {
   "alert.guide": "কী করবেন",
   "conf.area": "আপনার কাছাকাছি অনেকে একই সমস্যা জানিয়েছেন। সমন্বয়কারীরা এটিকে একটি এলাকাব্যাপী ঘটনা ({r}) হিসেবে সামলাচ্ছেন।",
   "nav.supplies": "সরবরাহ",
+  "nav.myUnit": "আমার ইউনিট", "nav.admin": "অ্যাডমিন",
 };

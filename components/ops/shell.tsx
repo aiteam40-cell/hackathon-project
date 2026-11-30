@@ -7,6 +7,7 @@ import { LayoutDashboard, Map, List, Truck, Menu, X } from "lucide-react";
 import { OpsProvider } from "@/lib/client/ops";
 import { Sidebar, NavList, Brand } from "./sidebar";
 import { Topbar } from "./topbar";
+import { CommandAssistant } from "./CommandAssistant";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n/provider";
 import type { Key } from "@/lib/i18n";
@@ -34,6 +35,7 @@ export function Shell({ user, children }: { user: SessionUser; children: React.R
             </motion.main>
           </AnimatePresence>
         </div>
+        <CommandAssistant />
         <nav aria-label="Mobile" style={{ paddingBottom: "var(--host-badge, 0px)" }} className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-bg2/95 backdrop-blur lg:hidden">
           {BOTTOM.map((b) => (
             <Link key={b.href} href={b.href} className={cn("flex min-h-14 flex-col items-center justify-center gap-0.5 text-[10px]", path.startsWith(b.href) ? "text-brand" : "text-muted")}><b.icon className="h-5 w-5" aria-hidden />{t(b.label)}</Link>

@@ -16,7 +16,7 @@ function Body() {
     <main className="mx-auto max-w-xl px-4 py-14 text-center">
       <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-warn/15 text-warn"><CircleCheck className="h-8 w-8" /></span>
       <h1 className="mt-4 text-2xl font-bold">{t("offline.title")}</h1><p className="mt-2 text-sm text-muted">{t("offline.body")}</p>
-      <div className="mt-6 flex flex-wrap justify-center gap-2"><a href="tel:112" className="inline-flex h-11 items-center rounded-lg bg-crit px-5 text-sm font-medium text-white">112</a><Link href="/" className="inline-flex h-11 items-center rounded-lg border border-line px-4 text-sm transition hover:bg-fg/5">{t("conf.home")}</Link></div>
+      <div className="mt-6 flex flex-wrap justify-center gap-2"><a href="tel:112" className="inline-flex h-11 items-center rounded-lg bg-crit px-5 text-sm font-medium text-white">112</a><Link href="/user" className="inline-flex h-11 items-center rounded-lg border border-line px-4 text-sm transition hover:bg-fg/5">{t("conf.home")}</Link></div>
     </main>
   );
   return (
@@ -28,7 +28,7 @@ function Body() {
           <Button size="sm" variant="ghost" onClick={() => { void navigator.clipboard?.writeText(ref); toast.success("Copied"); }} aria-label={t("conf.copy")}><Copy className="h-3.5 w-3.5" /></Button></p>
       </div>
       {ref && <div className="mt-6"><LiveStatus refCode={ref} /></div>}
-      <div className="mt-6 flex justify-center"><Link href="/" className="inline-flex h-10 items-center rounded-lg border border-line px-4 text-sm transition hover:bg-fg/5">{t("conf.home")}</Link></div>
+      <div className="mt-6 flex justify-center"><Link href="/user" className="inline-flex h-10 items-center rounded-lg border border-line px-4 text-sm transition hover:bg-fg/5">{t("conf.home")}</Link></div>
       <div className="mt-8"><EmergencyNotice /></div>
     </main>
   );

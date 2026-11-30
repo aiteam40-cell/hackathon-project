@@ -96,9 +96,17 @@ export interface Assignment {
   status: AssignmentStatus;
   assignedBy: string;
   notes?: string;
+  /** Responder acknowledged the assignment (PRD: accept/decline). Unaccepted assignments escalate. */
+  acceptedAt?: string;
+  declinedReason?: string;
+  completionNote?: string;
+  escalatedAt?: string;
   createdAt: string;
   updatedAt: string;
 }
+
+/** Live dispatcher ⇄ responder conversation, one thread per incident. */
+export interface Message { id: string; incidentId: string; authorId: string; authorName: string; role: string; body: string; createdAt: string }
 
 export interface Volunteer {
   id: string;
@@ -163,6 +171,8 @@ export interface UserProfile {
   role: Role;
   active: boolean;
   volunteerId?: string;
+  /** Responder accounts are linked to the response unit they crew. */
+  resourceId?: string;
   demo: boolean;
 }
 
@@ -176,7 +186,7 @@ export interface Settings {
   autoMergeThreshold?: number;
 }
 
-export interface SessionUser { id: string; name: string; email: string; role: Role; volunteerId?: string }
+export interface SessionUser { id: string; name: string; email: string; role: Role; volunteerId?: string; resourceId?: string }
 
 export interface OpsState {
   version: number;
@@ -198,6 +208,7 @@ export interface OpsState {
   /** AI proposals not yet decided by a coordinator. */
   areaClusters: AreaCluster[];
   areaEvents: AreaEvent[];
+  messages: Message[];
 }
 
 /** An AI-detected pattern: several independent reports of the same kind of problem in one area. A proposal, not a fact. */

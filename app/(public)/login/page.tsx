@@ -22,7 +22,7 @@ function LoginInner() {
   const go = async (id: string, role: Role) => {
     setBusy(id);
     const ok = await act(() => api("/api/auth/login", { body: { userId: id } }));
-    if (ok) { router.push(role === "volunteer" ? "/volunteer" : "/command-center"); router.refresh(); } else setBusy(null);
+    if (ok) { router.push(role === "volunteer" ? "/volunteer" : role === "responder" ? "/responder" : "/command-center"); router.refresh(); } else setBusy(null);
   };
   return (
     <main className="mx-auto max-w-3xl px-4 py-12">

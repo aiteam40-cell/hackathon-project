@@ -17,17 +17,17 @@ import type { ReportInput, VolunteerRegisterInput } from "../schemas";
 
 const id = () => randomUUID();
 const nowIso = () => new Date().toISOString();
-type Actor = Pick<SessionUser, "name" | "role" | "id"> | { name: string; role: string; id: string };
+export type Actor = Pick<SessionUser, "name" | "role" | "id"> | { name: string; role: string; id: string };
 
 export const systemActor: Actor = { name: "RESQ System", role: "system", id: "system" };
 
-function timeline(incidentId: string, type: import("../types").TimelineEvent["type"], message: string, actor: string) {
+export function timeline(incidentId: string, type: import("../types").TimelineEvent["type"], message: string, actor: string) {
   getDb().timeline.push({ id: id(), incidentId, type, message, actor, createdAt: nowIso() });
 }
-function audit(actor: Actor, action: string, entity: string, entityId: string, detail: string) {
+export function audit(actor: Actor, action: string, entity: string, entityId: string, detail: string) {
   getDb().audit.push({ id: id(), actor: actor.name, role: String(actor.role), action, entity, entityId, detail, createdAt: nowIso() });
 }
-function notify(n: Omit<Notification, "id" | "createdAt" | "readBy">) {
+export function notify(n: Omit<Notification, "id" | "createdAt" | "readBy">) {
   getDb().notifications.push({ ...n, id: id(), createdAt: nowIso(), readBy: [] });
 }
 export function findIncident(idOrRef: string): Incident {
@@ -499,9 +499,29 @@ export function runEscalations(): number {
     notify({ audience: "dispatcher", title: "Escalation: unassigned incident", body: `${inc.ref} (${inc.priority}) · no resource assigned for ${mins} min`, level: "critical", incidentId: inc.id });
     audit(systemActor, "incident.escalate", "incident", inc.ref, `${inc.priority} unassigned ${mins} min`);
   }
+  // PRD: escalation alerts for unaccepted or delayed assignments (alerts only — nothing is reassigned automatically).
+  for (const a of db.assignments) {
+    if (a.status !== "assigned" || a.acceptedAt || a.escalatedAt) continue;
+    const mins = (now - new Date(a.createdAt).getTime()) / 60000;
+    if (mins < ASSIGNMENT_ACCEPT_SLA_MIN) continue;
+    a.escalatedAt = nowIso(); n++;
+    const inc = db.incidents.find((i) => i.id === a.incidentId); const r = db.resources.find((x) => x.id === a.resourceId);
+    if (inc) timeline(inc.id, "escalation", `ESCALATED: ${r?.name ?? a.resourceId} has not accepted the assignment after ${Math.round(mins)} min`, "RESQ Escalation");
+    notify({ audience: "dispatcher", title: "Assignment not accepted", body: `${r?.name ?? a.resourceId} hasn't accepted ${inc?.ref ?? "an incident"} for ${Math.round(mins)} min — consider reassigning`, level: "critical", incidentId: a.incidentId });
+  }
+  for (const t of db.volunteerAssignments) {
+    if (t.status !== "offered" || (t as { escalatedAt?: string }).escalatedAt) continue;
+    const mins = (now - new Date(t.updatedAt).getTime()) / 60000;
+    if (mins < VOLUNTEER_ACCEPT_SLA_MIN) continue;
+    (t as { escalatedAt?: string }).escalatedAt = nowIso(); n++;
+    const inc = db.incidents.find((i) => i.id === t.incidentId);
+    notify({ audience: "dispatcher", title: "Volunteer hasn't replied", body: `${inc?.ref ?? ""}: "${t.title}" offered ${Math.round(mins)} min ago — ask someone else`, level: "warning", incidentId: t.incidentId });
+  }
   if (n) commit("escalation");
   return n;
 }
+export const ASSIGNMENT_ACCEPT_SLA_MIN = 5;
+export const VOLUNTEER_ACCEPT_SLA_MIN = 10;
 
 export function createResource(input: { name: string; type: Resource["type"]; capabilities: string[]; lat: number; lng: number }, actor: Actor) {
   const db = getDb();

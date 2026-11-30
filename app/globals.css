@@ -117,3 +117,4 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 @keyframes grad-pan { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
 @media (prefers-reduced-motion: reduce) { .aurora > span, .sheen::after, .sheen-slow, .headline-grad { animation: none !important; } }
 :root[data-motion="reduce"] .aurora > span, :root[data-motion="reduce"] .sheen::after, :root[data-motion="reduce"] .sheen-slow, :root[data-motion="reduce"] .headline-grad { animation: none !important; }
+

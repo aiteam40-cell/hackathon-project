@@ -20,8 +20,17 @@ function load(): Db {
   return buildSeed();
 }
 
+/** Upgrades a persisted demo DB from an older version in place (new collections, responder ↔ unit link). */
+function migrate(db: Db): Db {
+  db.messages ??= [];
+  db.areaEvents ??= [];
+  const r = db.users.find((u) => u.id === "u-responder");
+  if (r && !r.resourceId) r.resourceId = "AMB-01";
+  return db;
+}
+
 export function getDb(): Db {
-  return (g.__resqDb ??= load());
+  return (g.__resqDb ??= migrate(load()));
 }
 
 function persist() {

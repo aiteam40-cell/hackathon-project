@@ -18,6 +18,7 @@ import { EmptyState, Skeleton } from "@/components/ui/misc";
 import { CERTIFICATIONS, SERVICE_AREAS, SKILLS } from "@/lib/constants";
 import { timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { burst } from "@/lib/client/burst";
 import type { Notification, Volunteer, VolunteerAssignment, Incident } from "@/lib/types";
 
 type Task = VolunteerAssignment & { eligible: boolean; ineligibleReason?: string; incident: Pick<Incident, "ref" | "category" | "priority" | "urgency" | "locality" | "status" | "lat" | "lng"> & { distanceKm: number } };
@@ -74,7 +75,7 @@ export default function VolunteerHome() {
       </main>
       <Dialog open={!!complete} onOpenChange={(o) => !o && setComplete(null)} title="Mark resolved" description={complete?.title}>
         <Field label="Completion note (optional)"><Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="What was done? Anything coordinators should know?" /></Field>
-        <div className="mt-4 flex justify-end gap-2"><Button variant="ghost" onClick={() => setComplete(null)}>Cancel</Button><Button variant="success" onClick={async () => { if (complete && (await act_(complete, "complete", "Task completed — thank you!", note))) setComplete(null); }}>Submit</Button></div>
+        <div className="mt-4 flex justify-end gap-2"><Button variant="ghost" onClick={() => setComplete(null)}>Cancel</Button><Button variant="success" onClick={async (e) => { const el = e.currentTarget; if (complete && (await act_(complete, "complete", "Task completed — thank you!", note))) { burst(el); setComplete(null); } }}>Submit</Button></div>
       </Dialog>
       {p && <ProfileDialog open={edit} onClose={() => setEdit(false)} p={p} onSaved={load} />}
       <span className="hidden"><Link href="/" /></span>

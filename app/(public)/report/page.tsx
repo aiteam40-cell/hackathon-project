@@ -97,6 +97,7 @@ export default function ReportPage() {
 
   // Silent SOS: location only, no speaking or typing needed (PRD risks: people who cannot talk safely).
   const [sosOpen, setSosOpen] = useState(false);
+  useEffect(() => { if (new URLSearchParams(location.search).get("sos") === "1") setSosOpen(true); }, []);
   const sendSos = async () => {
     if (!hasLocation) { setSosOpen(false); setShowMap(true); return toast.error(t("rv.locFail")); }
     setSubmitting(true);

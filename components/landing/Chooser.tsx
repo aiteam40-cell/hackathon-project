@@ -1,0 +1,95 @@
+"use client";
+import Link from "next/link";
+import { useRef } from "react";
+import { motion, useScroll, useSpring, useTransform, useReducedMotion } from "motion/react";
+import { ArrowRight, Bot, Brain, LayoutDashboard, Map, MessageSquare, Mic, Radar, ShieldCheck, Siren, Smartphone } from "lucide-react";
+import { useT } from "@/lib/i18n/provider";
+import { LANGS } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+import { useA11y } from "@/lib/a11y";
+import { ExplodedView } from "./ExplodedView";
+import { ParticleField } from "./ParticleField";
+import { LiveStrip } from "./LiveStrip";
+import { AreaAlerts } from "@/components/public/AreaAlerts";
+
+const ease = [0.22, 1, 0.36, 1] as const;
+
+/**
+ * Start screen: two doors. "I need help" leads to the simple, phone-first citizen app; "Command Center" leads to
+ * staff sign-in (dispatcher, responder, admin). Everything else on the page is secondary.
+ */
+export function Chooser() {
+  const { t, lang, setLang } = useT();
+  const hero = useRef<HTMLDivElement>(null);
+  const a11y = useA11y(); const os = useReducedMotion();
+  const reduce = os || a11y.prefs.motion;
+  const { scrollYProgress: heroOut } = useScroll({ target: hero, offset: ["start start", "end start"] });
+  const { scrollYProgress: page } = useScroll();
+  const bar = useSpring(page, { stiffness: 140, damping: 30, mass: 0.3 });
+  const heroY = useTransform(heroOut, [0, 1], [0, reduce ? 0 : -40]);
+
+  return (
+    <main className="mx-auto max-w-5xl px-4 pb-16 pt-6 sm:pt-10">
+      <motion.div aria-hidden className="fixed inset-x-0 top-0 z-40 h-0.5 origin-left bg-gradient-to-r from-brand via-brand to-crit" style={{ scaleX: bar }} />
+      <div role="radiogroup" aria-label={t("home.chooseLang")} className="mb-6 flex flex-wrap justify-center gap-1.5">
+        {LANGS.map((l) => (
+          <button key={l.code} role="radio" aria-checked={lang === l.code} onClick={() => setLang(l.code)} lang={l.code}
+            className={cn("rounded-full border px-3 py-1.5 text-sm transition active:scale-95", lang === l.code ? "border-brand bg-brand text-white" : "border-line bg-card text-muted hover:text-fg")}>{l.label}</button>))}
+      </div>
+      <AreaAlerts className="mb-6" />
+
+      <div ref={hero} className="relative isolate">
+        <div aria-hidden className="aurora"><span /><span /><span /></div>
+        <ParticleField scatter={heroOut} className="pointer-events-none absolute left-1/2 top-[-5rem] h-[calc(100%+9rem)] w-screen -translate-x-1/2" />
+        <motion.div style={{ y: heroY }} className="relative">
+          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center text-xs font-semibold uppercase tracking-[.2em] text-muted">RESQ · AI emergency response</motion.p>
+          <motion.h1 initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease }} className="mt-3 text-balance text-center text-4xl font-bold tracking-tight sm:text-6xl">
+            One platform. <span className="headline-grad">Every second counts.</span></motion.h1>
+          <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.08, ease }} className="mx-auto mt-3 max-w-lg text-balance text-center text-muted">{t("home.pick")}</motion.p>
+
+          <div className="mx-auto mt-8 grid max-w-3xl gap-4 sm:grid-cols-2">
+            <Door href="/user" delay={0.12} tone="crit" icon={<Siren className="h-7 w-7" />} title={t("home.userTitle")} body={t("home.userSub")}
+              chips={[[Mic, "Voice"], [Bot, "AI assistant"], [Smartphone, "Phone-first"]]} />
+            <Door href="/login" delay={0.2} tone="brand" icon={<LayoutDashboard className="h-7 w-7" />} title={t("home.cmdTitle")} body={t("home.cmdSub")}
+              chips={[[Brain, "AI insights"], [Radar, "Hotspots"], [MessageSquare, "Team chat"]]} />
+          </div>
+          <p className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs text-muted">In danger right now? <a href="tel:112" className="rounded-full bg-crit px-3 py-1 font-semibold text-white">Call 112</a></p>
+        </motion.div>
+      </div>
+
+      <div className="mt-12"><LiveStrip /></div>
+
+      <section className="mt-14" aria-labelledby="cc">
+        <h2 id="cc" className="text-center text-xs font-semibold uppercase tracking-[.2em] text-muted">Inside the Command Center</h2>
+        <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {([[Brain, "AI triage", "Urgency 1–10, type and needed responders for every report, with the reasoning shown."],
+            [Bot, "Command Assistant", "Ask in plain words: what's most urgent, who to send, write my shift handover."],
+            [Map, "Live map & hotspots", "Real-time incidents, responders and AI-detected area-wide events with evidence."],
+            [ShieldCheck, "Humans decide", "AI recommends. Dispatchers assign, responders accept, everything is audited."]] as const).map(([I, h, b], i) => (
+            <motion.li key={h} initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.45, delay: i * 0.07, ease }} className="spotlight rounded-2xl border border-line bg-card p-4">
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand/12 text-brand"><I className="h-5 w-5" /></span>
+              <p className="mt-3 font-semibold">{h}</p><p className="mt-1 text-sm text-muted">{b}</p>
+            </motion.li>))}
+        </ul>
+      </section>
+
+      <div className="mt-10"><ExplodedView /></div>
+      <p className="mt-10 flex items-center justify-center gap-1.5 text-center text-[11px] text-muted"><Siren className="h-3 w-3" />{t("foot")}</p>
+    </main>
+  );
+}
+
+function Door({ href, icon, title, body, chips, tone, delay }: { href: string; icon: React.ReactNode; title: string; body: string; chips: (readonly [typeof Mic, string])[]; tone: "crit" | "brand"; delay: number }) {
+  return (
+    <motion.div initial={{ opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.5, delay, ease }} whileHover={{ y: -4 }}>
+      <Link href={href} className={cn("group relative flex h-full flex-col overflow-hidden rounded-3xl p-6 text-white shadow-xl transition active:scale-[.98]",
+        tone === "crit" ? "bg-gradient-to-br from-[#ff5a6a] to-[#d81e3c] shadow-[0_24px_48px_-20px_rgba(255,71,87,.8)]" : "bg-gradient-to-br from-[#3b7bff] to-[#5b3dd6] shadow-[0_24px_48px_-20px_rgba(67,137,255,.8)]")}>
+        <span aria-hidden className="sheen pointer-events-none absolute inset-0" />
+        <span className="relative grid h-14 w-14 place-items-center rounded-2xl bg-white/20">{icon}</span>
+        <span className="relative mt-5 flex items-center gap-2 text-2xl font-bold">{title}<ArrowRight className="h-5 w-5 transition group-hover:translate-x-1" /></span>
+        <span className="relative mt-1.5 text-sm text-white/85">{body}</span>
+        <span className="relative mt-5 flex flex-wrap gap-1.5">{chips.map(([I, l]) => <span key={l} className="flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-medium"><I className="h-3 w-3" />{l}</span>)}</span>
+      </Link>
+    </motion.div>
+  );
+}

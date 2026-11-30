@@ -16,6 +16,7 @@ import { Field, Input, Select, Textarea, Segmented } from "@/components/ui/field
 import { EmptyState, Skeleton } from "@/components/ui/misc";
 import { timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { burst } from "@/lib/client/burst";
 
 interface Category { id: string; name: string }
 interface Location { id: string; name: string; kind: string; area: string | null }
@@ -77,7 +78,7 @@ export default function SuppliesPage() {
   const orderAction = async (o: Order, status: string) => {
     if (!sb) return;
     const res = status === "dispatched" ? await sb.rpc("dispatch_supply_order", { p_order: o.id }) : await sb.from("supply_orders").update({ status }).eq("id", o.id);
-    if (res.error) toast.error(res.error.message); else { toast.success(`${o.ref} ${status}`); void load(sb); }
+    if (res.error) toast.error(res.error.message); else { toast.success(`${o.ref} ${status}`); if (status === "delivered") burst({ x: innerWidth / 2, y: innerHeight / 2 }); void load(sb); }
   };
 
   /* ── States before data ── */

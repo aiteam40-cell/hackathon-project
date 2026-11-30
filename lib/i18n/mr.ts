@@ -118,4 +118,5 @@ export const mr: Partial<Record<Key, string>> = {
   "alert.guide": "काय करावे",
   "conf.area": "तुमच्या जवळच्या अनेकांनी हीच समस्या कळवली आहे. समन्वयक ही एक क्षेत्रव्यापी घटना ({r}) म्हणून हाताळत आहेत.",
   "nav.supplies": "पुरवठा",
+  "nav.myUnit": "माझे युनिट", "nav.admin": "प्रशासक",
 };

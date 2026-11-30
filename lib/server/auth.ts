@@ -32,7 +32,7 @@ export async function getSession(): Promise<SessionUser | null> {
   if (!uid) return null;
   const u = getDb().users.find((x) => x.id === uid);
   if (!u || !u.active) return null;
-  return { id: u.id, name: u.name, email: u.email, role: u.role, volunteerId: u.volunteerId };
+  return { id: u.id, name: u.name, email: u.email, role: u.role, volunteerId: u.volunteerId, resourceId: u.resourceId };
 }
 
 export const sessionCookie = (uid: string) => ({
