@@ -2,7 +2,7 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
-import { Activity, BadgeCheck, BarChart3, CheckCircle2, ClipboardList, History, ShieldAlert, ShieldCheck, Truck, UserCog, Users } from "lucide-react";
+import { Sparkles, Activity, BadgeCheck, BarChart3, CheckCircle2, ClipboardList, History, ShieldAlert, ShieldCheck, Truck, UserCog, Users } from "lucide-react";
 import { useOps } from "@/lib/client/ops";
 import { api, act } from "@/lib/client/api";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -11,7 +11,8 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState, Skeleton } from "@/components/ui/misc";
 import { ROLES, urgencyOf } from "@/lib/constants";
 import { timeAgo } from "@/lib/format";
-import type { Role } from "@/lib/types";
+import type { OpsState, Role } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 /** Admin interface (PRD §5D): users & roles, responder verification, system-wide monitoring, analytics and access. */
 export default function AdminPage() {
@@ -26,6 +27,7 @@ export default function AdminPage() {
       byRole, pending: state.volunteers.filter((v) => !v.verified),
       units: state.resources.filter((r) => r.status !== "offline").length,
       audit: [...state.audit].reverse().slice(0, 8),
+      insights: insightsFor(state),
     };
   }, [state]);
   if (user.role !== "admin") return <Card className="p-6"><EmptyState icon={<ShieldAlert className="h-5 w-5" />} title="Admins only" body="This page is available to administrators." /></Card>;
@@ -39,6 +41,14 @@ export default function AdminPage() {
           <motion.div key={l} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }} className="rounded-xl border border-line bg-card p-4">
             <div className="flex items-center justify-between text-xs text-muted">{l}<I className="h-4 w-4" /></div><p className="mt-3 font-mono text-3xl font-bold">{v}</p></motion.div>))}
       </div>
+      <Card className="mt-4"><CardHeader title={<span className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-brand" />AI operations insights</span>} subtitle="Automatic health checks across the whole system" />
+        <ul className="grid gap-2 p-4 md:grid-cols-2">{data.insights.map((x, i) => (
+          <motion.li key={x.title} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className={cn("rounded-xl border p-3", x.level === "bad" ? "border-crit/30 bg-crit/5" : x.level === "warn" ? "border-warn/30 bg-warn/5" : "border-ok/30 bg-ok/5")}>
+            <p className={cn("text-sm font-semibold", x.level === "bad" ? "text-crit" : x.level === "warn" ? "text-warn" : "text-ok")}>{x.title}</p>
+            <p className="mt-0.5 text-xs text-muted">{x.body}</p>
+            {x.href && <Link href={x.href} className="mt-1.5 inline-block text-xs font-semibold text-brand">{x.cta} →</Link>}
+          </motion.li>))}</ul></Card>
+
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <Card><CardHeader title={<span className="flex items-center gap-2"><BadgeCheck className="h-4 w-4 text-brand" />Responder verification</span>} subtitle="Unverified volunteers can't see high-risk tasks" action={<Link href="/volunteers" className="text-xs text-brand">All volunteers</Link>} />
           {data.pending.length === 0 ? <p className="p-4 text-sm text-muted">Everyone is verified.</p> : <ul className="divide-y divide-line">{data.pending.slice(0, 6).map((v) => (
@@ -58,4 +68,29 @@ export default function AdminPage() {
       </div>
     </div>
   );
+}
+
+/** Rule-based "AI" health checks for administrators: each one is explainable and links to where it can be fixed. */
+function insightsFor(s: OpsState) {
+  const now = Date.now(); const out: { level: "bad" | "warn" | "good"; title: string; body: string; href?: string; cta?: string }[] = [];
+  const resp = (from: number, to: number) => { const xs = s.incidents.filter((i) => i.firstResponseAt && +new Date(i.createdAt) >= from && +new Date(i.createdAt) < to).map((i) => (+new Date(i.firstResponseAt!) - +new Date(i.createdAt)) / 60000); return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN; };
+  const recent = resp(now - 86400_000, now), before = resp(now - 7 * 86400_000, now - 86400_000);
+  if (isFinite(recent) && isFinite(before)) out.push(recent > before * 1.15 ? { level: "warn", title: `Response time up ${Math.round((recent / before - 1) * 100)}%`, body: `Last 24 h: ${recent.toFixed(1)} min vs ${before.toFixed(1)} min the week before.`, href: "/analytics", cta: "See analytics" } : { level: "good", title: "Response times are holding", body: `Last 24 h: ${recent.toFixed(1)} min (week before: ${before.toFixed(1)} min).` });
+  const active = s.incidents.filter((i) => !["resolved", "merged"].includes(i.status));
+  const esc = active.filter((i) => i.escalatedAt && !s.assignments.some((a) => a.incidentId === i.id && a.status !== "cancelled")).length;
+  if (esc) out.push({ level: "bad", title: `${esc} incidents past their response target`, body: "Nobody is assigned and the SLA has passed. The dispatcher queue needs attention.", href: "/command-center", cta: "Open the board" });
+  const declined = s.assignments.filter((a) => a.declinedReason && now - +new Date(a.updatedAt) < 86400_000).length;
+  const unacc = s.assignments.filter((a) => a.status === "assigned" && !a.acceptedAt).length;
+  if (declined || unacc) out.push({ level: "warn", title: `${unacc} awaiting acceptance · ${declined} declined today`, body: "Units are slow to acknowledge or are turning jobs down — check crew availability.", href: "/teams", cta: "Check teams" });
+  const types = ["ambulance", "fire", "rescue"] as const;
+  for (const t of types) { const all = s.resources.filter((r) => r.type === t); const free = all.filter((r) => r.status === "available").length; if (all.length && free === 0) out.push({ level: "bad", title: `No ${t === "fire" ? "fire units" : t + "s"} free`, body: `All ${all.length} are busy or offline. Consider mutual aid or adding capacity.`, href: "/teams", cta: "Manage resources" }); }
+  const unverified = s.volunteers.filter((v) => !v.verified).length;
+  if (unverified) out.push({ level: unverified > 3 ? "warn" : "good", title: `${unverified} volunteer${unverified > 1 ? "s" : ""} awaiting verification`, body: "Verified volunteers can take high-risk tasks — clearing this grows your capacity.", href: "/volunteers", cta: "Verify now" });
+  const last2h = s.incidents.filter((i) => now - +new Date(i.createdAt) < 2 * 3600_000).length;
+  const day = s.incidents.filter((i) => now - +new Date(i.createdAt) < 86400_000).length;
+  if (day && last2h > (day / 12) * 2) out.push({ level: "warn", title: "Demand surge", body: `${last2h} reports in the last 2 h — more than twice the 24-hour average rate.`, href: "/map", cta: "View heatmap" });
+  const patterns = s.areaClusters.filter((c) => !c.extendsEventId).length;
+  if (patterns) out.push({ level: "warn", title: `${patterns} AI area pattern${patterns > 1 ? "s" : ""} waiting for review`, body: "Possible area-wide events with evidence attached. A dispatcher should confirm or dismiss.", href: "/command-center", cta: "Review" });
+  if (!out.length) out.push({ level: "good", title: "All systems normal", body: "No issues detected right now." });
+  return out.sort((a, b) => ["bad", "warn", "good"].indexOf(a.level) - ["bad", "warn", "good"].indexOf(b.level));
 }

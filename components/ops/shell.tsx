@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { applyRoleTheme } from "@/lib/roles-ui";
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import { LayoutDashboard, Map, List, Truck, Menu, X } from "lucide-react";
 import { OpsProvider } from "@/lib/client/ops";
@@ -20,6 +21,7 @@ const BOTTOM: { href: string; label: Key; icon: typeof Map }[] = [
 
 export function Shell({ user, children }: { user: SessionUser; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
+  useEffect(() => { applyRoleTheme(user.role); return () => applyRoleTheme(null); }, [user.role]);
   const path = usePathname();
   const { t } = useT();
   return (
@@ -47,7 +49,7 @@ export function Shell({ user, children }: { user: SessionUser; children: React.R
             <>
               <motion.div className="fixed inset-0 z-40 bg-black/60 lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)} />
               <motion.aside className="fixed inset-y-0 left-0 z-50 flex w-[280px] max-w-[85vw] flex-col border-r border-line bg-bg2 lg:hidden" initial={{ x: -300 }} animate={{ x: 0 }} exit={{ x: -300 }} transition={{ type: "spring", stiffness: 420, damping: 40 }}>
-                <div className="flex items-center justify-between px-5 py-5"><Brand /><button onClick={() => setOpen(false)} aria-label="Close navigation" className="grid h-9 w-9 place-items-center rounded-lg text-muted hover:bg-fg/5"><X className="h-5 w-5" /></button></div>
+                <div className="flex items-center justify-between px-5 py-5"><Brand role={user.role} /><button onClick={() => setOpen(false)} aria-label="Close navigation" className="grid h-9 w-9 place-items-center rounded-lg text-muted hover:bg-fg/5"><X className="h-5 w-5" /></button></div>
                 <NavList role={user.role} onNavigate={() => setOpen(false)} />
               </motion.aside>
             </>

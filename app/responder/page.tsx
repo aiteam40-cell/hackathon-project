@@ -14,8 +14,10 @@ import { Dialog } from "@/components/ui/dialog";
 import { Field, Textarea } from "@/components/ui/fields";
 import { EmptyState, Skeleton } from "@/components/ui/misc";
 import { TeamChat } from "@/components/ops/TeamChat";
+import { HazardPanel } from "@/components/ops/HazardPanel";
 import { api, act } from "@/lib/client/api";
 import { burst } from "@/lib/client/burst";
+import { applyRoleTheme } from "@/lib/roles-ui";
 import { timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Assignment, Category, Message, Notification, Priority, Resource } from "@/lib/types";
@@ -35,6 +37,7 @@ export default function ResponderHome() {
   const [busy, setBusy] = useState<string | null>(null);
   const [decline, setDecline] = useState<Assignment | null>(null); const [reason, setReason] = useState("");
   const [finish, setFinish] = useState<Assignment | null>(null); const [report, setReport] = useState("");
+  useEffect(() => { applyRoleTheme("responder"); return () => applyRoleTheme(null); }, []);
   const load = useCallback(async () => { try { setS(await api<RState>("/api/responder/state")); setErr(""); } catch (e) { setErr((e as Error).message); } }, []);
   useEffect(() => {
     void load(); void api<{ user: { id: string } | null }>("/api/auth/me").then((r) => setMe(r.user?.id ?? "")).catch(() => {});
@@ -55,7 +58,7 @@ export default function ResponderHome() {
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-2 border-b border-line bg-bg/85 px-4 backdrop-blur-md">
-        <LogoLink href="/responder" className="flex items-center gap-2.5 font-bold"><span className="grid h-9 w-9 place-items-center rounded-lg bg-gradient-to-br from-brand to-[#2358c9]"><Siren className="h-5 w-5 text-white" /></span>RESQ<span className="hidden rounded border border-line px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted sm:inline">Responder</span></LogoLink>
+        <LogoLink href="/responder" className="flex items-center gap-2.5 font-bold"><span className="grid h-9 w-9 place-items-center rounded-lg bg-brand"><Siren className="h-5 w-5 text-white" /></span><span className="leading-tight">RESQ<span className="block text-[10px] font-semibold uppercase tracking-[.14em] text-brand">Field Unit</span></span></LogoLink>
         <div className="flex items-center gap-1.5"><LanguageSwitcher compact /><A11yMenu /><span className="hidden sm:contents"><ThemeToggle /></span>
           <Link href="/command-center" aria-label="Command Center" className="hidden h-10 items-center gap-1.5 rounded-lg border border-line px-3 text-sm sm:flex"><LayoutDashboard className="h-4 w-4" />Board</Link>
           <button aria-label="Sign out" onClick={async () => { await api("/api/auth/logout", { body: {} }); router.push("/"); router.refresh(); }} className="grid h-10 w-10 place-items-center rounded-lg border border-line text-muted"><LogOut className="h-4 w-4" /></button></div>
@@ -83,6 +86,7 @@ export default function ResponderHome() {
                     <p className="text-[15px] leading-relaxed">{i.aiSummary}</p>
                     <p className="flex items-center gap-1.5 text-sm text-muted"><MapPin className="h-4 w-4 shrink-0 text-brand" />{i.address || i.locality} · ~{i.distanceKm} km · {timeAgo(i.createdAt)}</p>
                     {a.notes && <p className="rounded-lg bg-bg2 p-2.5 text-sm"><b>Dispatcher:</b> {a.notes}</p>}
+                    <HazardPanel text={i.description} compact />
                     {i.aiActions.length > 0 && <details className="rounded-lg bg-bg2 p-2.5 text-sm"><summary className="cursor-pointer font-medium">AI briefing</summary><ul className="mt-2 list-disc space-y-1 pl-4 text-muted">{i.aiActions.map((x) => <li key={x}>{x}</li>)}{i.aiMissing.slice(0, 2).map((x) => <li key={x}>Unknown: {x}</li>)}</ul></details>}
                     <div className="grid grid-cols-2 gap-2">
                       <a href={`https://www.google.com/maps/dir/?api=1&destination=${i.lat},${i.lng}`} target="_blank" rel="noreferrer" className="col-span-2 flex h-12 items-center justify-center gap-2 rounded-xl border border-line bg-bg2 font-semibold"><Navigation className="h-4 w-4 text-brand" />Navigate</a>

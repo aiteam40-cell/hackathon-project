@@ -8,6 +8,8 @@ import { Field, Input } from "@/components/ui/fields";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { api } from "@/lib/client/api";
 import { cn } from "@/lib/utils";
+import { roleHome } from "@/lib/roles-ui";
+import type { Role } from "@/lib/types";
 
 /** Real accounts via Supabase Auth (email + password). New accounts start as volunteers; an admin assigns staff roles. */
 export function SupabaseSignIn() {
@@ -28,7 +30,7 @@ export function SupabaseSignIn() {
 
   const bridge = async () => {
     const r = await api<{ role: string }>("/api/auth/supabase", { method: "POST", body: {} });
-    router.push(r.role === "volunteer" ? "/volunteer" : r.role === "responder" ? "/responder" : "/command-center"); router.refresh();
+    router.push(roleHome(r.role as Role)); router.refresh();
   };
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true); setMsg("");

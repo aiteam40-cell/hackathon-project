@@ -1,4 +1,5 @@
 import { recommendResources, recommendVolunteers } from "../ai/recommend";
+import { scanHazards } from "../ai/hazards";
 import { CATEGORIES, INCIDENT_STATUSES, RESOURCE_TYPES, STATUS_RANK, urgencyOf } from "../constants";
 import type { Category, Incident, OpsState } from "../types";
 
@@ -41,7 +42,14 @@ export function answerOps(qRaw: string, s: OpsState, nowMs = Date.now(), canAct 
   // ── Incident-specific questions ──
   if (refMatch && !target) return { intent: "unknown_ref", text: `I can't find **RQ-${refMatch[1]}**. Check the reference — or ask "what's most urgent?"` };
   if (target && /recommend|send|who|assign|nearest|responder|unit|volunteer|dispatch/.test(q)) return recommendFor(target, s);
+  if (target && /hazard|danger|safe|ppe|risk/.test(q)) { const hz = scanHazards(target.description); return { intent: "hazards", text: hz.length ? `**Scene hazards for ${target.ref}:**\n${hz.map((h) => `• **${h.label}** — ${h.advice} PPE: ${h.ppe.join(", ")}`).join("\n")}` : `No specific hazards mentioned in ${target.ref}'s report. Brief the crew to assess on arrival.`, actions: [{ label: `Open ${target.ref}`, href: `/incidents/${target.ref}` }] }; }
   if (target) return summarize(target, s, nowMs);
+
+  // ── Dispatch optimizer ──
+  if (/optimi[sz]|plan (all |the )?dispatch|auto.?plan|cover everything|assign (all|everything)/.test(q)) {
+    const n = act.filter((i) => !helping(s, i)).length;
+    return { intent: "optimizer", text: `The **AI Dispatch Optimizer** can plan a responder for all **${n}** uncovered incidents at once — most urgent first, no unit booked twice. You approve each row (or all).`, actions: [{ label: "Open the Optimizer", href: "/command-center?optimize=1" }] };
+  }
 
   // ── Shift handover ──
   if (/handover|hand over|shift|briefing|report for (the )?next/.test(q)) return { intent: "handover", text: handoverReport(s, nowMs), actions: [{ label: "Open full handover", href: "/command-center?handover=1" }] };

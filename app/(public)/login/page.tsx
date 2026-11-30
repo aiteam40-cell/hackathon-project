@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/misc";
 import { SupabaseSignIn } from "@/components/SupabaseSignIn";
 import { supabaseConfigured } from "@/lib/supabase/config";
 import type { Role } from "@/lib/types";
+import { roleHome, ROLE_UI } from "@/lib/roles-ui";
 import { useT } from "@/lib/i18n/provider";
 
 const ICON: Record<string, typeof ShieldCheck> = { admin: ShieldCheck, dispatcher: Headset, responder: Ambulance, volunteer: HandHelping };
@@ -22,7 +23,7 @@ function LoginInner() {
   const go = async (id: string, role: Role) => {
     setBusy(id);
     const ok = await act(() => api("/api/auth/login", { body: { userId: id } }));
-    if (ok) { router.push(role === "volunteer" ? "/volunteer" : role === "responder" ? "/responder" : "/command-center"); router.refresh(); } else setBusy(null);
+    if (ok) { router.push(roleHome(role)); router.refresh(); } else setBusy(null);
   };
   return (
     <main className="mx-auto max-w-3xl px-4 py-12">
@@ -35,9 +36,10 @@ function LoginInner() {
         {!accounts && Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-32" />)}
         {accounts?.filter((a) => (a.role === "volunteer") === volunteer).map((a) => {
           const I = ICON[a.role] ?? ShieldCheck;
+          const ui = ROLE_UI[a.role];
           return (
-            <button key={a.id} onClick={() => go(a.id, a.role)} disabled={!!busy} className="group rounded-xl border border-line bg-card p-5 text-left transition duration-200 hover:-translate-y-1 hover:border-brand/40 active:scale-[.98] disabled:opacity-60">
-              <div className="flex items-center justify-between"><span className="grid h-10 w-10 place-items-center rounded-lg bg-brand/15 text-brand"><I className="h-5 w-5" /></span><ArrowRight className="h-4 w-4 text-muted transition group-hover:translate-x-1 group-hover:text-brand" /></div>
+            <button key={a.id} onClick={() => go(a.id, a.role)} disabled={!!busy} style={ui ? { borderTop: `3px solid ${ui.accent}` } : undefined} className="group rounded-xl border border-line bg-card p-5 text-left transition duration-200 hover:-translate-y-1 active:scale-[.98] disabled:opacity-60">
+              <div className="flex items-center justify-between"><span className="grid h-10 w-10 place-items-center rounded-lg" style={{ background: ui?.accentSoft ?? "rgba(67,137,255,.15)", color: ui?.accent ?? "var(--c-brand)" }}><I className="h-5 w-5" /></span>{ui && <span className="rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider" style={{ background: ui.accentSoft, color: ui.accent }}>{ui.name}</span>}<ArrowRight className="h-4 w-4 text-muted transition group-hover:translate-x-1" /></div>
               <p className="mt-3 font-semibold">{t(`role.${a.role as Exclude<Role, "reporter">}` as const)}</p><p className="text-xs text-muted">{a.name} · {a.email}</p><p className="mt-2 text-xs text-muted/80">{t(`role.${a.role as Exclude<Role, "reporter">}.d` as const)}</p>
               {busy === a.id && <p className="mt-2 text-xs text-brand">Signing in…</p>}
             </button>

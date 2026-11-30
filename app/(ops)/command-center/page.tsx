@@ -12,6 +12,10 @@ import { MetricCard } from "@/components/ops/metric-card";
 import { AreaEvents } from "@/components/ops/AreaEvents";
 import { CommandBar } from "@/components/ops/CommandBar";
 import { HandoverDialog } from "@/components/ops/HandoverDialog";
+import { DispatchOptimizer } from "@/components/ops/DispatchOptimizer";
+import { AwayDigest } from "@/components/ops/AwayDigest";
+import { Wand2 } from "lucide-react";
+import { ROLE_UI } from "@/lib/roles-ui";
 import { FileText } from "lucide-react";
 import { IncidentCard } from "@/components/ops/incident-card";
 import { DashboardSkeleton } from "@/components/ops/skeletons";
@@ -22,7 +26,7 @@ import { SlidersHorizontal } from "lucide-react";
 import { Badge, CategoryChip, PriorityBadge, StatusBadge } from "@/components/ui/badge";
 import { EmptyState, Skeleton } from "@/components/ui/misc";
 import { MapLegend } from "@/components/map/IncidentMap";
-import { CATEGORIES, CATEGORY_KEYS, PRIORITIES, urgencyOf } from "@/lib/constants";
+import { CATEGORIES, CATEGORY_KEYS, PRIORITIES, RESPONSE_TARGET_MIN, urgencyOf } from "@/lib/constants";
 import { formatMinutes, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n/provider";
@@ -36,13 +40,24 @@ const ACT_ICON: Partial<Record<TimelineEvent["type"], typeof Siren>> = { reporte
 const sosFirst = (i: { id: string; inputMode?: string }, needs: Map<string, string>) => (i.inputMode === "sos" && needs.has(i.id) ? 1 : 0);
 
 export default function CommandCenter() {
-  const { state, loading, error, highlight, refresh } = useOps();
+  const { state, loading, error, highlight, refresh, user, isDispatcher } = useOps();
   const { t } = useT();
   const router = useRouter();
   const [sel, setSel] = useState<string | null>(null);
   const [cats, setCats] = useState<Set<Category>>(new Set(CATEGORY_KEYS));
   const [pris, setPris] = useState<Set<Priority>>(new Set(["P0", "P1", "P2", "P3"]));
   const [handover, setHandover] = useState(false);
+  const [optimizer, setOptimizer] = useState(false);
+  useEffect(() => { const h = () => setOptimizer(true); window.addEventListener("resq:optimize", h); if (new URLSearchParams(location.search).get("optimize") === "1") setOptimizer(true); return () => window.removeEventListener("resq:optimize", h); }, []);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(t); }, []);
+  // Response-target countdown for incidents nobody is helping yet.
+  const slaFor = (i: import("@/lib/types").Incident) => {
+    if (!needs.has(i.id) || needs.get(i.id)?.startsWith("Responders finished") || needs.get(i.id) === "Possible duplicate") return undefined;
+    const target = RESPONSE_TARGET_MIN[i.priority] * 60_000; const left = +new Date(i.createdAt) + target - now;
+    const m = Math.round(Math.abs(left) / 60000); const fmt = m >= 120 ? `${Math.round(m / 60)} h` : `${m} min`;
+    return left < 0 ? { text: `Response target missed by ${fmt}`, tone: "crit" as const, pct: 100 } : { text: `${fmt} left to respond`, tone: left < target / 2 ? "warn" as const : "ok" as const, pct: 100 - (left / target) * 100 };
+  };
   useEffect(() => { if (new URLSearchParams(location.search).get("handover") === "1") setHandover(true); }, []);
   const [focus, setFocus] = useState<{ lat: number; lng: number; zoom?: number } | undefined>();
   const mapRef = useRef<HTMLDivElement>(null);
@@ -97,15 +112,17 @@ export default function CommandCenter() {
       <div data-intro="title" className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="mb-2 flex items-center gap-2"><Badge tone="green"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-ok" />{t("cc.operational")}</Badge><Badge tone="amber">{t("cc.demo")}</Badge></div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{t("cc.title")}</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{user.role === "dispatcher" ? ROLE_UI.dispatcher!.name : user.role === "admin" ? "Operations overview" : "Operations board"}</h1>
           <p className="mt-1 text-sm text-muted">{t("cc.subtitle")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {isDispatcher && <Button onClick={() => setOptimizer(true)}><Wand2 className="h-4 w-4" />AI Dispatch Optimizer</Button>}
           <Button variant="secondary" onClick={() => setHandover(true)}><FileText className="h-4 w-4" />Handover report</Button>
           <Button variant="danger" onClick={() => router.push("/report")}><Plus className="h-4 w-4" />{t("cc.newReport")}</Button>
         </div>
       </div>
 
+      <AwayDigest />
       <CommandBar />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -170,7 +187,7 @@ export default function CommandCenter() {
             <AnimatePresence initial={false}>
               {feed.map((i) => (
                 <motion.div key={i.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
-                  <IncidentCard incident={i} selected={sel === i.id} highlighted={highlight.has(i.id)} onClick={() => setSel(i.id)} flag={needs.get(i.id)} />
+                  <IncidentCard incident={i} selected={sel === i.id} highlighted={highlight.has(i.id)} onClick={() => setSel(i.id)} flag={needs.get(i.id)} sla={slaFor(i)} />
                 </motion.div>
               ))}
             </AnimatePresence>
@@ -200,6 +217,7 @@ export default function CommandCenter() {
       </Card>
       </div></Collapsible>
       <HandoverDialog open={handover} onClose={() => setHandover(false)} />
+      <DispatchOptimizer open={optimizer} onClose={() => setOptimizer(false)} />
     </div>
   );
 }

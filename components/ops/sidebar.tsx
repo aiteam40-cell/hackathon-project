@@ -7,14 +7,16 @@ import { Siren, ChevronDown } from "lucide-react";
 import { motion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { NAV, MAIN } from "./nav";
+import { ROLE_UI, roleHome } from "@/lib/roles-ui";
 import type { Role } from "@/lib/types";
 import { useT } from "@/lib/i18n/provider";
 
-export function Brand({ compact = false }: { compact?: boolean }) {
+export function Brand({ compact = false, role }: { compact?: boolean; role?: Role }) {
+  const ui = role ? ROLE_UI[role] : undefined;
   return (
-    <LogoLink href="/command-center" className="flex items-center gap-2.5">
-      <span className="grid h-9 w-9 place-items-center rounded-lg bg-gradient-to-br from-brand to-[#2358c9] shadow-[0_6px_20px_-6px_rgba(67,137,255,.8)]"><Siren className="h-5 w-5 text-white" aria-hidden /></span>
-      <span className="leading-tight"><span className="block text-[15px] font-bold tracking-wide">RESQ</span>{!compact && <span className="block text-[10px] uppercase tracking-[.14em] text-muted">Emergency Operations</span>}</span>
+    <LogoLink href={role ? roleHome(role) : "/command-center"} className="flex items-center gap-2.5">
+      <span className="grid h-9 w-9 place-items-center rounded-lg bg-brand shadow-[0_6px_20px_-8px_var(--c-brand)]"><Siren className="h-5 w-5 text-white" aria-hidden /></span>
+      <span className="leading-tight"><span className="block text-[15px] font-bold tracking-wide">RESQ</span>{!compact && <span className="block text-[10px] font-semibold uppercase tracking-[.14em] text-brand">{ui?.name ?? "Emergency Operations"}</span>}</span>
     </LogoLink>
   );
 }
@@ -23,8 +25,9 @@ export function NavList({ role, onNavigate }: { role: Role; onNavigate?: () => v
   const path = usePathname();
   const { t } = useT();
   const all = NAV.flatMap((g) => g.items).filter((i) => !i.roles || i.roles.includes(role));
-  const main = all.filter((i) => MAIN.includes(i.href));
-  const more = all.filter((i) => !MAIN.includes(i.href));
+  const order = ROLE_UI[role]?.main ?? MAIN;
+  const main = order.map((h) => all.find((i) => i.href === h)).filter((x): x is (typeof all)[number] => Boolean(x));
+  const more = all.filter((i) => !order.includes(i.href));
   const isActive = (href: string) => path === href || (href !== "/command-center" && path.startsWith(href));
   const [open, setOpen] = useState(false);
   const showMore = open || more.some((i) => isActive(i.href));
@@ -56,7 +59,8 @@ export function Sidebar({ role }: { role: Role }) {
   const { t } = useT();
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-[250px] flex-col border-r border-line bg-bg2 lg:flex">
-      <div className="px-5 py-5"><Brand /></div>
+      <div className="px-5 py-5"><Brand role={role} /></div>
+      {ROLE_UI[role] && <div className="mx-3 mb-1 rounded-xl border border-brand/25 bg-brand/10 px-3 py-2.5"><p className="text-[11px] font-semibold uppercase tracking-wider text-brand">{ROLE_UI[role]!.name}</p><p className="text-[11px] text-muted">{ROLE_UI[role]!.tagline}</p></div>}
       <NavList role={role} />
       <div className="border-t border-line p-4 text-[11px] leading-relaxed text-muted"><span className="font-mono text-warn">{t("nav.demoTitle")}</span><br />{t("nav.demoNote")}</div>
     </aside>

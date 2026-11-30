@@ -17,6 +17,7 @@ import { EmptyState, Mono, Skeleton } from "@/components/ui/misc";
 import { DispatchDialog } from "@/components/ops/dispatch-dialog";
 import { DuplicateReview } from "@/components/ops/duplicate-review";
 import { TeamChat } from "@/components/ops/TeamChat";
+import { HazardPanel } from "@/components/ops/HazardPanel";
 import { askAI } from "@/components/ops/CommandAssistant";
 import { burst } from "@/lib/client/burst";
 import { MessageSquare } from "lucide-react";
@@ -146,6 +147,8 @@ export default function IncidentDetail() {
               </div>
             </div>
           </Card>
+
+          <Card><div className="p-4"><HazardPanel text={`${inc.description} ${inc.aiSummary}`} /></div></Card>
 
           {data.dups.length > 0 && <DuplicateReview dups={data.dups} currentId={inc.id} />}
 

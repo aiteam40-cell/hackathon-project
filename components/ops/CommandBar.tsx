@@ -69,6 +69,7 @@ export function CommandBar() {
           <button type="submit" aria-label="Ask" className="grid h-12 w-12 place-items-center rounded-xl bg-gradient-to-br from-brand to-[#7c5cff] text-white active:scale-95"><ArrowUp className="h-5 w-5" /></button>
         </form>
         <div className="mt-3 flex flex-wrap gap-1.5">
+          {isDispatcher && <Chip act onClick={() => window.dispatchEvent(new Event("resq:optimize"))} icon={Wand2}>Plan all dispatches (AI Optimizer)</Chip>}
           {isDispatcher && ACT.map(([I, l]) => <Chip key={l} act onClick={() => go(l)} icon={I}>{l}</Chip>)}
           {ASK.map(([I, l]) => <Chip key={l} onClick={() => go(l)} icon={I}>{l}</Chip>)}
           <Chip onClick={() => go("help")} icon={Sparkles}>All commands</Chip>

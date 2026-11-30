@@ -79,3 +79,6 @@ export const CERTIFICATIONS = ["Certified First Responder", "BLS Provider", "NDR
 export const SERVICE_AREAS = ["Koramangala", "Indiranagar", "Whitefield", "Electronic City", "Jayanagar", "Malleshwaram", "Hebbal", "Yelahanka", "HSR Layout", "Marathahalli", "Bellandur", "Rajajinagar", "JP Nagar"];
 
 export const DEMO_LABEL = "DEMO DATA";
+
+/** Response targets: minutes an incident may wait for its first unit before it escalates (mirrors the server). */
+export const RESPONSE_TARGET_MIN: Record<Priority, number> = { P0: 5, P1: 15, P2: 45, P3: 24 * 60 };
