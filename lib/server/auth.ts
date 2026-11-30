@@ -1,7 +1,7 @@
 import "server-only";
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
-import { getDb } from "./db";
+import { getDb, hydrate } from "./db";
 import type { SessionUser } from "../types";
 
 export const COOKIE = "resq_session";
@@ -29,6 +29,7 @@ export function verifyToken(token: string | undefined): string | null {
 /** Resolves the session AND re-reads the role from the database, so role changes apply on the very next request. */
 export async function getSession(): Promise<SessionUser | null> {
   const uid = verifyToken((await cookies()).get(COOKIE)?.value);
+  await hydrate(); // see other instances' changes (new incidents, Supabase-bridged users) before reading
   if (!uid) return null;
   const u = getDb().users.find((x) => x.id === uid);
   if (!u || !u.active) return null;

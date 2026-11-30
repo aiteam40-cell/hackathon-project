@@ -13,3 +13,5 @@
 
 # Set these in Netlify → Site configuration → Environment variables (not in this file):
 #   NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, RESQ_SESSION_SECRET
+#   ANTHROPIC_API_KEY (optional, secret) — turns on real Claude answers in the citizen chat, AI triage and Command Assistant.
+# Live data and uploads are stored in Netlify Blobs automatically (no setup needed).

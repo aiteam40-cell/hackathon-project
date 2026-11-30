@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, CheckCircle2, Navigation, BadgeCheck, Bell, ClipboardList, History, LogOut, MapPin, ShieldAlert, Siren, UserCog } from "lucide-react";
+import { Check, CheckCircle2, Navigation, BadgeCheck, Bell, ClipboardList, History, LogOut, MapPin, ShieldAlert, ShieldCheck, Siren, UserCog } from "lucide-react";
 import { MotionConfig } from "motion/react";
 import { LogoLink } from "@/components/LogoLink";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
@@ -85,11 +85,24 @@ export default function VolunteerHome() {
   );
 }
 
+/** Category-specific safety brief shown on every volunteer task (volunteers never see the raw report, so it's by type). */
+const VOL_SAFETY: Record<string, string> = {
+  medical: "Wear gloves, check the scene is safe, keep the person still and talk to them. Don't give food, water or medicines.",
+  fire: "Never enter smoke. Keep people back 30 m, keep exits and the road clear for fire crews.",
+  accident: "Park well away, switch on hazard lights, don't move injured people unless there is fire. Watch traffic.",
+  flood: "Don't walk or drive through moving water. Stay away from electric poles and open drains.",
+  disaster: "Don't enter damaged buildings. Help people to open ground and count who is missing.",
+  crime: "Don't confront anyone. Stay at a distance, observe and update the dispatcher.",
+  missing: "Search in pairs, keep your phone charged, report sightings — don't approach strangers alone.",
+  other: "Assess before you act, stay with your buddy and keep the dispatcher updated.",
+};
+
 function TaskRow({ t, actions, note }: { t: Task; actions?: React.ReactNode; note?: string }) {
   return (
     <li className={cn("flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between", !t.eligible && t.status === "open" && "opacity-70")}>
       <div className="min-w-0 flex-1 space-y-1.5"><div className="flex flex-wrap items-center gap-2"><span className="font-mono text-xs font-semibold">{t.incident.ref}</span><PriorityBadge priority={t.incident.priority} urgency={t.incident.urgency} />{t.risk === "high" && <Badge tone="red">High risk</Badge>}<Badge tone={t.status === "completed" ? "green" : t.status === "open" ? "neutral" : t.status === "offered" ? "amber" : "blue"}>{({ open: "Open", offered: "Asked to help", accepted: "Accepted", declined: "Declined", in_progress: "En route", on_scene: "On scene", completed: "Resolved" } as Record<string, string>)[t.status]}</Badge></div>
         <p className="text-sm">{t.title}</p><div className="flex flex-wrap items-center gap-3 text-xs text-muted"><CategoryChip category={t.incident.category} /><span>{t.incident.locality} · ~{t.incident.distanceKm} km</span><span>Needs: {t.requiredSkill}</span></div>
+        {t.status !== "completed" && <p className="flex items-start gap-1.5 rounded-lg bg-[#f59e0b]/10 px-2.5 py-1.5 text-[11px] text-fg"><ShieldCheck className="mt-px h-3.5 w-3.5 shrink-0 text-[#f59e0b]" /><span><b>AI safety brief:</b> {VOL_SAFETY[t.incident.category] ?? VOL_SAFETY.other}{t.risk === "high" ? " High-risk task — wait for professional responders before entering." : ""}</span></p>}
         {!t.eligible && t.ineligibleReason && <p className="text-[11px] text-warn">{t.ineligibleReason}</p>}{note && <p className="text-xs text-muted">“{note}”</p>}</div>
       {actions && <div className="flex gap-2 [&>button]:flex-1 sm:[&>button]:flex-none">{actions}</div>}
     </li>

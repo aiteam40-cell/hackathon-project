@@ -91,7 +91,16 @@ export function CitizenAssistant({ compact = false }: { compact?: boolean }) {
     const cat = inferCategory(text);
     if (/what (should|do) i|first aid|how (do|to)|cpr|क्या करें|ಏನು ಮಾಡ|என்ன செய்|ఏమి చేయ/.test(low) && !EMERGENCY.test(low)) { const g = guideFor(cat); if (g) bot({ text: t("ca.whileWait"), guide: g }); else void chip("aid"); return; }
     if (cat || EMERGENCY.test(text)) { startReport(text); return; }
-    bot({ text: t("ca.fallback"), chips: ["report", "numbers"] });
+    void askAI(text);
+  };
+
+  /** Questions the rules don't recognise go to Claude (when configured on the server); otherwise the standard menu. */
+  const askAI = async (text: string) => {
+    setBusy(true);
+    const r = await api<{ text: string | null }>("/api/assist/citizen", { body: { q: text, lang } }).catch(() => null);
+    setBusy(false);
+    if (r?.text) bot({ text: r.text, chips: ["report", "numbers"] });
+    else bot({ text: t("ca.fallback"), chips: ["report", "numbers"] });
   };
 
   const send = async () => {

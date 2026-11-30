@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRef } from "react";
 import { motion, useScroll, useSpring, useTransform, useReducedMotion } from "motion/react";
-import { ArrowRight, Bot, Brain, LayoutDashboard, Map, MessageSquare, Mic, Radar, ShieldCheck, Siren, Smartphone } from "lucide-react";
+import { ArrowRight, Ambulance, Bot, Brain, HandHeart, LayoutDashboard, MessageSquare, Mic, Radar, ShieldCheck, Siren, Smartphone, Sparkles, Headset, BarChart3 } from "lucide-react";
 import { useT } from "@/lib/i18n/provider";
 import { LANGS } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -13,6 +13,14 @@ import { LiveStrip } from "./LiveStrip";
 import { AreaAlerts } from "@/components/public/AreaAlerts";
 
 const ease = [0.22, 1, 0.36, 1] as const;
+
+const ROLES_SHOW = [
+  { who: "Citizen", name: "RESQ Help", accent: "#ff4757", icon: Siren, ai: ["Report by voice in 7 languages", "AI chat for first aid while you wait", "Live tracking of your request"] },
+  { who: "Dispatcher", name: "Dispatch Console", accent: "#3b82f6", icon: Headset, ai: ["AI triage: urgency 1–10 + reasons", "Dispatch Optimizer plans every unit", "Caller Script & Case Recall"] },
+  { who: "Responder", name: "Field Unit", accent: "#10b981", icon: Ambulance, ai: ["Hazard Scanner with PPE checklist", "Accept, navigate, report in one tap", "Live chat with dispatch"] },
+  { who: "Volunteer", name: "Volunteer Hub", accent: "#f59e0b", icon: HandHeart, ai: ["AI matches you by skill & distance", "Nearby tasks you can accept", "AI safety brief on every task"] },
+  { who: "Admin", name: "Admin Control", accent: "#8b5cf6", icon: BarChart3, ai: ["AI insights: SLA breaches & surges", "Area-pattern detection", "Advisory Guard for public alerts"] },
+] as const;
 
 /**
  * Start screen: two doors. "I need help" leads to the simple, phone-first citizen app; "Command Center" leads to
@@ -59,18 +67,20 @@ export function Chooser() {
 
       <div className="mt-12"><LiveStrip /></div>
 
-      <section className="mt-14" aria-labelledby="cc">
-        <h2 id="cc" className="text-center text-xs font-semibold uppercase tracking-[.2em] text-muted">Inside the Command Center</h2>
-        <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {([[Brain, "AI triage", "Urgency 1–10, type and needed responders for every report, with the reasoning shown."],
-            [Bot, "Command Assistant", "Ask in plain words: what's most urgent, who to send, write my shift handover."],
-            [Map, "Live map & hotspots", "Real-time incidents, responders and AI-detected area-wide events with evidence."],
-            [ShieldCheck, "Humans decide", "AI recommends. Dispatchers assign, responders accept, everything is audited."]] as const).map(([I, h, b], i) => (
-            <motion.li key={h} initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.45, delay: i * 0.07, ease }} className="spotlight rounded-2xl border border-line bg-card p-4">
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand/12 text-brand"><I className="h-5 w-5" /></span>
-              <p className="mt-3 font-semibold">{h}</p><p className="mt-1 text-sm text-muted">{b}</p>
+      <section className="mt-16" aria-labelledby="roles">
+        <p className="text-center text-xs font-semibold uppercase tracking-[.2em] text-muted">One stop for every emergency</p>
+        <h2 id="roles" className="mt-2 text-balance text-center text-2xl font-bold tracking-tight sm:text-3xl">Five people, one incident, <span className="headline-grad">each with their own AI.</span></h2>
+        <ul className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          {ROLES_SHOW.map((r, i) => (
+            <motion.li key={r.name} initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.45, delay: i * 0.06, ease }}
+              className="spotlight relative overflow-hidden rounded-2xl border border-line bg-card p-4" style={{ borderTopColor: r.accent, borderTopWidth: 3 }}>
+              <span className="grid h-10 w-10 place-items-center rounded-xl" style={{ background: `${r.accent}22`, color: r.accent }}><r.icon className="h-5 w-5" /></span>
+              <p className="mt-3 text-[11px] font-semibold uppercase tracking-wider" style={{ color: r.accent }}>{r.who}</p>
+              <p className="font-semibold">{r.name}</p>
+              <ul className="mt-2 space-y-1.5">{r.ai.map((f) => <li key={f} className="flex gap-1.5 text-[13px] leading-snug text-muted"><Sparkles className="mt-0.5 h-3 w-3 shrink-0" style={{ color: r.accent }} />{f}</li>)}</ul>
             </motion.li>))}
         </ul>
+        <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-xs text-muted"><ShieldCheck className="h-3.5 w-3.5 text-ok" />AI recommends — people decide. Every action is confirmed and audited.</p>
       </section>
 
       <div className="mt-10"><ExplodedView /></div>

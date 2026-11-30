@@ -2,6 +2,7 @@ import "server-only";
 import { NextResponse, type NextRequest } from "next/server";
 import { ZodError } from "zod";
 import { getSession } from "./auth";
+import { flush } from "./db";
 import { ROLES } from "../constants";
 import type { Role, SessionUser } from "../types";
 
@@ -26,9 +27,11 @@ export function route<P = Record<string, string>>(
         if (!access.includes(user.role)) throw new ApiError(403, `Role "${ROLES[user.role].label}" is not permitted to do this`);
       }
       const result = await fn({ req, user: user as SessionUser, params: await params, ip: clientIp(req) });
+      await flush();
       if (result instanceof Response) return result;
       return NextResponse.json(result ?? { ok: true });
     } catch (e) {
+      await flush();
       if (e instanceof ApiError) return NextResponse.json({ error: e.message }, { status: e.status, headers: e.headers });
       if (e instanceof ZodError) return NextResponse.json({ error: e.issues[0]?.message ?? "Invalid input", issues: e.issues }, { status: 400 });
       console.error("[resq] unhandled API error", e);
