@@ -19,6 +19,7 @@ import { DuplicateReview } from "@/components/ops/duplicate-review";
 import { TeamChat } from "@/components/ops/TeamChat";
 import { HazardPanel } from "@/components/ops/HazardPanel";
 import { CallerScript } from "@/components/ops/CallerScript";
+import { SimilarCases } from "@/components/ops/SimilarCases";
 import { askAI } from "@/components/ops/CommandAssistant";
 import { burst } from "@/lib/client/burst";
 import { MessageSquare } from "lucide-react";
@@ -150,6 +151,8 @@ export default function IncidentDetail() {
           </Card>
 
           <Card><div className="p-4"><HazardPanel text={`${inc.description} ${inc.aiSummary}`} /></div></Card>
+
+          <Card><div className="p-4"><SimilarCases inc={inc} incidents={state.incidents} assignments={state.assignments} resources={state.resources} /></div></Card>
 
           {data.dups.length > 0 && <DuplicateReview dups={data.dups} currentId={inc.id} />}
 

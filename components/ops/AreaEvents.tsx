@@ -13,6 +13,7 @@ import { Field, Textarea } from "@/components/ui/fields";
 import { timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { AreaCluster, AreaEvent } from "@/lib/types";
+import { lintAdvisory } from "@/lib/ai/similar";
 
 const LEVEL = { strong: { tone: "red" as const, label: "Strong evidence" }, likely: { tone: "amber" as const, label: "Likely" }, emerging: { tone: "neutral" as const, label: "Emerging — keep watching" } };
 const FACTOR_LABEL: Record<keyof AreaCluster["factors"], string> = { sources: "Independent reporters", compact: "Close together", time: "Same time window", text: "Descriptions agree", verified: "Verified by a person" };
@@ -133,8 +134,9 @@ function ConfirmDialog({ c, onClose, onDone }: { c: AreaCluster; onClose: () => 
         <Field label="How did you confirm it? (optional)"><Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Verified with the ward control room; two callers confirmed" /></Field>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-[#4389FF]" checked={pub} onChange={(e) => setPub(e.target.checked)} />Publish a public alert on the RESQ home page</label>
         {pub && <Field label="Public advisory" hint="Shown to everyone. No names, addresses or report details are published."><Textarea value={adv} onChange={(e) => setAdv(e.target.value)} /></Field>}
+        {pub && <AdvisoryCheck text={adv} />}
         <div className="flex justify-end gap-2"><Button variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button disabled={!checked} loading={busy} onClick={async () => { setBusy(true); const ok = await act(() => api("/api/area-events", { body: { key: c.key, action: "confirm", note, publicAlert: pub, advisory: pub ? adv : undefined } }), "Area-wide event confirmed"); setBusy(false); if (ok) { onDone(); onClose(); } }}>Confirm event</Button></div>
+          <Button disabled={!checked || (pub && lintAdvisory(adv).some((l) => l.level === "block"))} loading={busy} onClick={async () => { setBusy(true); const ok = await act(() => api("/api/area-events", { body: { key: c.key, action: "confirm", note, publicAlert: pub, advisory: pub ? adv : undefined } }), "Area-wide event confirmed"); setBusy(false); if (ok) { onDone(); onClose(); } }}>Confirm event</Button></div>
       </div>
     </Dialog>
   );
@@ -149,4 +151,11 @@ function DismissDialog({ c, onClose, onDone }: { c: AreaCluster; onClose: () => 
         <Button variant="secondary" disabled={reason.trim().length < 5} loading={busy} onClick={async () => { setBusy(true); const ok = await act(() => api("/api/area-events", { body: { key: c.key, action: "dismiss", note: reason } }), "Pattern dismissed"); setBusy(false); if (ok) { onDone(); onClose(); } }}>Dismiss</Button></div>
     </Dialog>
   );
+}
+
+/** AI Advisory Guard: blocks personal data in public alerts and nudges toward calm, actionable wording. */
+function AdvisoryCheck({ text }: { text: string }) {
+  const issues = lintAdvisory(text);
+  if (!issues.length) return <p className="flex items-center gap-1.5 text-xs text-ok"><CheckCircle2 className="h-3.5 w-3.5" />AI Advisory Guard: no personal data, clear action, calm tone.</p>;
+  return <ul className="space-y-1 rounded-lg border border-line bg-bg2 p-2.5 text-xs">{issues.map((i) => <li key={i.msg} className={cn("flex gap-1.5", i.level === "block" ? "text-crit" : "text-warn")}><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" /><span><b>{i.level === "block" ? "Must fix:" : "Suggestion:"}</b> {i.msg}</span></li>)}</ul>;
 }

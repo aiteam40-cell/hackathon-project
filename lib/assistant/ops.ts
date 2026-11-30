@@ -1,5 +1,6 @@
 import { recommendResources, recommendVolunteers } from "../ai/recommend";
 import { scanHazards } from "../ai/hazards";
+import { similarCases } from "../ai/similar";
 import { CATEGORIES, INCIDENT_STATUSES, RESOURCE_TYPES, STATUS_RANK, urgencyOf } from "../constants";
 import type { Category, Incident, OpsState } from "../types";
 
@@ -42,6 +43,7 @@ export function answerOps(qRaw: string, s: OpsState, nowMs = Date.now(), canAct 
   // ── Incident-specific questions ──
   if (refMatch && !target) return { intent: "unknown_ref", text: `I can't find **RQ-${refMatch[1]}**. Check the reference — or ask "what's most urgent?"` };
   if (target && /recommend|send|who|assign|nearest|responder|unit|volunteer|dispatch/.test(q)) return recommendFor(target, s);
+  if (target && /similar|before|last time|past|precedent|handled|case recall/.test(q)) { const cs = similarCases(target, s.incidents, s.assignments, s.resources); return { intent: "similar", text: cs.length ? `**Similar past cases for ${target.ref}:**\n${cs.map((c) => `• **${c.incident.ref}** (${Math.round(c.score * 100)}% match) — closed in ${c.resolveMin ?? "?"} min${c.units.length ? ` with ${c.units.map((u) => RESOURCE_TYPES[u].label).join(" + ")}` : ""}. ${c.why.join(", ")}.${c.notes[0] ? ` Note: "${c.notes[0].slice(0, 90)}"` : ""}`).join("\n")}` : `No closely matching resolved cases for ${target.ref} yet.`, actions: [{ label: `Open ${target.ref}`, href: `/incidents/${target.ref}` }] }; }
   if (target && /hazard|danger|safe|ppe|risk/.test(q)) { const hz = scanHazards(target.description); return { intent: "hazards", text: hz.length ? `**Scene hazards for ${target.ref}:**\n${hz.map((h) => `• **${h.label}** — ${h.advice} PPE: ${h.ppe.join(", ")}`).join("\n")}` : `No specific hazards mentioned in ${target.ref}'s report. Brief the crew to assess on arrival.`, actions: [{ label: `Open ${target.ref}`, href: `/incidents/${target.ref}` }] }; }
   if (target) return summarize(target, s, nowMs);
 
@@ -115,7 +117,7 @@ export function answerOps(qRaw: string, s: OpsState, nowMs = Date.now(), canAct 
 
   return {
     intent: "help",
-    text: "**Ask me:**\n• What's most urgent? · Any escalations? · Show hotspots\n• Who should I send to RQ-1030? · Summarise RQ-1026\n• Available ambulances · Response times · Write the shift handover\n**Or give a command** (you confirm before anything happens):\n• assign best unit to RQ-1030 · assign F-22 to the most urgent\n• set RQ-1027 urgency 9 because caller says unconscious\n• message RQ-1030 Approach from the north gate\n• note RQ-1030 Second caller confirms two injured\n• verify RQ-1030 · ask volunteer RQ-1026 · resolve RQ-1030",
+    text: "**Ask me:**\n• What's most urgent? · Any escalations? · Show hotspots\n• Who should I send to RQ-1030? · Summarise RQ-1026\n• How did we handle cases like RQ-1030 before? · Hazards for RQ-1030\n• Available ambulances · Response times · Write the shift handover\n**Or give a command** (you confirm before anything happens):\n• assign best unit to RQ-1030 · assign F-22 to the most urgent\n• set RQ-1027 urgency 9 because caller says unconscious\n• message RQ-1030 Approach from the north gate\n• note RQ-1030 Second caller confirms two injured\n• verify RQ-1030 · ask volunteer RQ-1026 · resolve RQ-1030",
   };
 }
 

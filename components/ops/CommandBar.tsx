@@ -31,7 +31,7 @@ export function CommandBar() {
   if (!brief) return null;
 
   const ASK: [typeof Brain, string][] = [[Brain, "What's most urgent?"], [AlertTriangle, "Any escalations?"], [Radar, "Show hotspots"], [Truck, "Available units"], [Clock, "Response times"], [FileText, "Write the shift handover"]];
-  const ACT: [typeof Zap, string][] = brief.top ? [[Zap, `Assign best unit to ${brief.top.ref}`], [UserPlus, `Ask volunteer for ${brief.top.ref}`], [MessageSquare, `Summarise ${brief.top.ref}`]] : [];
+  const ACT: [typeof Zap, string][] = brief.top ? [[Zap, `Assign best unit to ${brief.top.ref}`], [UserPlus, `Ask volunteer for ${brief.top.ref}`], [MessageSquare, `Summarise ${brief.top.ref}`], [Clock, `Similar past cases for ${brief.top.ref}`]] : [];
   const go = (text: string) => { if (text.trim()) { askAI(text.trim()); setQ(""); } };
 
   return (
