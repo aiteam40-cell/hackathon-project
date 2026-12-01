@@ -1,9 +1,10 @@
 "use client";
+import { LogoMark, Wordmark } from "@/components/Logo";
 import Link from "next/link";
 import { LogoLink } from "@/components/LogoLink";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { ShieldCheck, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { motion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { NAV, MAIN } from "./nav";
@@ -15,8 +16,8 @@ export function Brand({ compact = false, role }: { compact?: boolean; role?: Rol
   const ui = role ? ROLE_UI[role] : undefined;
   return (
     <LogoLink href={role ? roleHome(role) : "/command-center"} className="flex items-center gap-2.5">
-      <span className="grid h-9 w-9 place-items-center rounded-lg bg-brand shadow-[0_6px_20px_-8px_var(--c-brand)]"><ShieldCheck className="h-5 w-5 text-white" aria-hidden /></span>
-      <span className="leading-tight"><span className="block text-[15px] font-bold tracking-wide">Sentinel</span>{!compact && <span className="block text-[10px] font-semibold uppercase tracking-[.14em] text-brand">{ui?.name ?? "Emergency Operations"}</span>}</span>
+      <LogoMark size={38} className="drop-shadow-[0_6px_14px_rgba(244,93,14,.35)]" />
+      <Wordmark sub={!compact ? (ui?.name ?? "Emergency Operations") : undefined} />
     </LogoLink>
   );
 }

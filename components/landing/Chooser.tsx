@@ -15,11 +15,11 @@ import { AreaAlerts } from "@/components/public/AreaAlerts";
 const ease = [0.22, 1, 0.36, 1] as const;
 
 const ROLES_SHOW = [
-  { who: "Citizen", name: "Sentinel Help", accent: "#ff4757", icon: Siren, ai: ["Report by voice in 7 languages", "AI chat for first aid while you wait", "Live tracking of your request"] },
-  { who: "Dispatcher", name: "Dispatch Console", accent: "#3b82f6", icon: Headset, ai: ["AI triage: urgency 1–10 + reasons", "Dispatch Optimizer plans every unit", "Caller Script & Case Recall"] },
-  { who: "Responder", name: "Field Unit", accent: "#10b981", icon: Ambulance, ai: ["Hazard Scanner with PPE checklist", "Accept, navigate, report in one tap", "Live chat with dispatch"] },
-  { who: "Volunteer", name: "Volunteer Hub", accent: "#f59e0b", icon: HandHeart, ai: ["AI matches you by skill & distance", "Nearby tasks you can accept", "AI safety brief on every task"] },
-  { who: "Admin", name: "Admin Control", accent: "#8b5cf6", icon: BarChart3, ai: ["AI insights: SLA breaches & surges", "Area-pattern detection", "Advisory Guard for public alerts"] },
+  { who: "Citizen", name: "Sentinel Help", accent: "#ff3b5c", icon: Siren, ai: ["Report by voice in 7 languages", "AI chat for first aid while you wait", "Live tracking of your request"] },
+  { who: "Dispatcher", name: "Dispatch Console", accent: "#f45d0e", icon: Headset, ai: ["AI triage: urgency 1–10 + reasons", "Dispatch Optimizer plans every unit", "Caller Script & Case Recall"] },
+  { who: "Responder", name: "Field Unit", accent: "#14b8a6", icon: Ambulance, ai: ["Hazard Scanner with PPE checklist", "Accept, navigate, report in one tap", "Live chat with dispatch"] },
+  { who: "Volunteer", name: "Volunteer Hub", accent: "#eab308", icon: HandHeart, ai: ["AI matches you by skill & distance", "Nearby tasks you can accept", "AI safety brief on every task"] },
+  { who: "Admin", name: "Admin Control", accent: "#d946ef", icon: BarChart3, ai: ["AI insights: SLA breaches & surges", "Area-pattern detection", "Advisory Guard for public alerts"] },
 ] as const;
 
 /**
@@ -93,7 +93,7 @@ function Door({ href, icon, title, body, chips, tone, delay }: { href: string; i
   return (
     <motion.div initial={{ opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.5, delay, ease }} whileHover={{ y: -4 }}>
       <Link href={href} className={cn("group relative flex h-full flex-col overflow-hidden rounded-3xl p-6 text-white shadow-xl transition active:scale-[.98]",
-        tone === "crit" ? "bg-gradient-to-br from-[#ff5a6a] to-[#d81e3c] shadow-[0_24px_48px_-20px_rgba(255,71,87,.8)]" : "bg-gradient-to-br from-[#0fb0d2] to-[#2753e0] shadow-[0_24px_48px_-20px_rgba(10,162,194,.8)]")}>
+        tone === "crit" ? "bg-gradient-to-br from-[#ff3b5c] to-[#be123c] shadow-[0_24px_48px_-20px_rgba(255,59,92,.8)]" : "bg-gradient-to-br from-[#2a211c] to-[#120e0c] ring-1 ring-[#f45d0e]/60 shadow-[0_24px_48px_-20px_rgba(244,93,14,.8)]")}>
         <span aria-hidden className="sheen pointer-events-none absolute inset-0" />
         <span className="relative grid h-14 w-14 place-items-center rounded-2xl bg-white/20">{icon}</span>
         <span className="relative mt-5 flex items-center gap-2 text-2xl font-bold">{title}<ArrowRight className="h-5 w-5 transition group-hover:translate-x-1" /></span>

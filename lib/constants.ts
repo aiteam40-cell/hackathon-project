@@ -5,8 +5,8 @@ export const BENGALURU = { name: "Bengaluru, IN", lat: 12.9716, lng: 77.5946, zo
 export const CATEGORIES: Record<Category, { label: string; color: string; icon: string }> = {
   medical: { label: "Medical Emergency", color: "#FF6B81", icon: "HeartPulse" },
   fire: { label: "Fire", color: "#FF8A3D", icon: "Flame" },
-  accident: { label: "Road Accident", color: "#FFB547", icon: "CarFront" },
-  flood: { label: "Flood", color: "#0aa2c2", icon: "Waves" },
+  accident: { label: "Road Accident", color: "#fbbf24", icon: "CarFront" },
+  flood: { label: "Flood", color: "#38bdf8", icon: "Waves" },
   disaster: { label: "Natural Disaster", color: "#A78BFA", icon: "Mountain" },
   crime: { label: "Crime / Safety Threat", color: "#E879F9", icon: "ShieldAlert" },
   missing: { label: "Missing Person", color: "#2DD4BF", icon: "UserSearch" },
@@ -17,8 +17,8 @@ export const CATEGORY_KEYS = Object.keys(CATEGORIES) as Category[];
 export const PRIORITIES: Record<Priority, { label: string; short: string; color: string; rank: number }> = {
   P0: { label: "P0 — Critical", short: "Critical", color: "#FF4757", rank: 0 },
   P1: { label: "P1 — High", short: "High", color: "#FF8A3D", rank: 1 },
-  P2: { label: "P2 — Medium", short: "Medium", color: "#FFB547", rank: 2 },
-  P3: { label: "P3 — Low", short: "Low", color: "#25C995", rank: 3 },
+  P2: { label: "P2 — Medium", short: "Medium", color: "#fbbf24", rank: 2 },
+  P3: { label: "P3 — Low", short: "Low", color: "#34d399", rank: 3 },
 };
 
 export const INCIDENT_STATUSES: Record<IncidentStatus, { label: string; tone: "blue" | "amber" | "green" | "red" | "neutral" | "violet" }> = {
@@ -37,13 +37,13 @@ export const STATUS_RANK: Record<IncidentStatus, number> = { reported: 0, triage
 /** PRD §6.2 urgency score (1–10). Priority bands are derived from it so both stay consistent. */
 export function priorityFromUrgency(u: number): Priority { return u >= 8 ? "P0" : u >= 6 ? "P1" : u >= 4 ? "P2" : "P3"; }
 export function urgencyOf(i: { urgency?: number; priority: Priority }): number { return i.urgency ?? ({ P0: 9, P1: 7, P2: 5, P3: 2 } as const)[i.priority]; }
-export const URGENCY_COLOR = (u: number) => (u >= 8 ? "#FF4757" : u >= 6 ? "#FF8A3D" : u >= 4 ? "#FFB547" : "#25C995");
+export const URGENCY_COLOR = (u: number) => (u >= 8 ? "#FF4757" : u >= 6 ? "#FF8A3D" : u >= 4 ? "#fbbf24" : "#34d399");
 
 export const RESOURCE_TYPES: Record<ResourceType, { label: string; short: string; icon: string; color: string }> = {
   ambulance: { label: "Ambulance", short: "AMB", icon: "Ambulance", color: "#FF6B81" },
   fire: { label: "Fire Response Unit", short: "FIRE", icon: "Flame", color: "#FF8A3D" },
-  medical_volunteer: { label: "Medical Volunteers", short: "MED", icon: "Stethoscope", color: "#25C995" },
-  rescue: { label: "Rescue Team", short: "RSC", icon: "LifeBuoy", color: "#0aa2c2" },
+  medical_volunteer: { label: "Medical Volunteers", short: "MED", icon: "Stethoscope", color: "#34d399" },
+  rescue: { label: "Rescue Team", short: "RSC", icon: "LifeBuoy", color: "#38bdf8" },
   relief: { label: "Disaster Relief Team", short: "REL", icon: "PackageOpen", color: "#A78BFA" },
   police: { label: "Police / Safety Team", short: "SAF", icon: "Shield", color: "#E879F9" },
 };

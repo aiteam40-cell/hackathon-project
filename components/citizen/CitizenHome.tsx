@@ -21,7 +21,7 @@ export function CitizenHome() {
       <motion.p {...up(0.05)} className="mt-1 text-muted">{t("home.sub")}</motion.p>
 
       <motion.div {...up(0.1)} className="mt-5">
-        <Link href="/report" className="sheen group flex items-center gap-4 rounded-3xl bg-gradient-to-br from-[#ff5a6a] to-[#d81e3c] p-5 text-white shadow-[0_20px_40px_-18px_rgba(255,71,87,.8)] active:scale-[.98]">
+        <Link href="/report" className="sheen group flex items-center gap-4 rounded-3xl bg-gradient-to-br from-[#ff3b5c] to-[#be123c] p-5 text-white shadow-[0_20px_40px_-18px_rgba(255,59,92,.8)] active:scale-[.98]">
           <span className="relative grid h-16 w-16 shrink-0 place-items-center rounded-full bg-white/20"><span className="absolute inset-0 animate-ping rounded-full bg-white/20 [animation-duration:2.4s]" /><Mic className="relative h-8 w-8" /></span>
           <span className="flex-1"><span className="block text-xl font-bold">{t("hero.report")}</span><span className="block text-sm text-white/85">{t("home.reportHint")}</span></span>
           <ArrowRight className="h-6 w-6 shrink-0 transition group-hover:translate-x-1" />
@@ -30,7 +30,7 @@ export function CitizenHome() {
 
       <motion.div {...up(0.15)} className="mt-3">
         <Link href="/assistant" className="flex items-center gap-3 rounded-3xl border border-line bg-card p-4 active:scale-[.98]">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-brand to-[#2f6bff] text-white"><Bot className="h-6 w-6" /></span>
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-brand to-[#e11d74] text-white"><Bot className="h-6 w-6" /></span>
           <span className="flex-1"><span className="block font-semibold">{t("ca.title")}</span><span className="block text-sm text-muted">{t("ca.sub")}</span></span>
           <ArrowRight className="h-5 w-5 text-muted" />
         </Link>

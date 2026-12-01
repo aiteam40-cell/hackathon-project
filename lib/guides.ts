@@ -36,7 +36,7 @@ export const GUIDES: Guide[] = [
     dont: { en: ["Don't give food or water.", "Don't leave them alone."], hi: ["खाना या पानी न दें।", "उन्हें अकेला न छोड़ें।"] },
   },
   {
-    slug: "accident", category: "accident", icon: "CarFront", color: "#FFB547", call: ["108", "112"],
+    slug: "accident", category: "accident", icon: "CarFront", color: "#fbbf24", call: ["108", "112"],
     title: { en: "Road accident", hi: "सड़क दुर्घटना" },
     when: { en: "Crash, someone hit by a vehicle", hi: "टक्कर, वाहन से टकराना" },
     steps: {
@@ -56,7 +56,7 @@ export const GUIDES: Guide[] = [
     dont: { en: ["Don't go back inside.", "Don't throw water on electrical or oil fires."], hi: ["वापस अंदर न जाएं।", "बिजली या तेल की आग पर पानी न डालें।"] },
   },
   {
-    slug: "flood", category: "flood", icon: "Waves", color: "#0aa2c2", call: ["112", "1077"],
+    slug: "flood", category: "flood", icon: "Waves", color: "#38bdf8", call: ["112", "1077"],
     title: { en: "Flooding", hi: "बाढ़" },
     when: { en: "Rising water, waterlogging", hi: "बढ़ता पानी, जलभराव" },
     steps: {

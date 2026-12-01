@@ -1,9 +1,10 @@
 "use client";
+import { LogoMark, Wordmark } from "@/components/Logo";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { Ambulance, Check, CheckCircle2, LayoutDashboard, LogOut, MapPin, MessageSquare, Navigation, Siren, X } from "lucide-react";
+import { Ambulance, Check, CheckCircle2, LayoutDashboard, LogOut, MapPin, MessageSquare, Navigation, X } from "lucide-react";
 import { LogoLink } from "@/components/LogoLink";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { A11yMenu } from "@/components/A11yMenu";
@@ -58,7 +59,7 @@ export default function ResponderHome() {
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-2 border-b border-line bg-bg/85 px-4 backdrop-blur-md">
-        <LogoLink href="/responder" className="flex items-center gap-2.5 font-bold"><span className="grid h-9 w-9 place-items-center rounded-lg bg-brand"><Siren className="h-5 w-5 text-white" /></span><span className="leading-tight">Sentinel<span className="block text-[10px] font-semibold uppercase tracking-[.14em] text-brand">Field Unit</span></span></LogoLink>
+        <LogoLink href="/responder" className="flex items-center gap-2.5 font-bold"><LogoMark size={38} /><Wordmark sub="Field Unit" /></LogoLink>
         <div className="flex items-center gap-1.5"><LanguageSwitcher compact /><A11yMenu /><span className="hidden sm:contents"><ThemeToggle /></span>
           <Link href="/command-center" aria-label="Command Center" className="hidden h-10 items-center gap-1.5 rounded-lg border border-line px-3 text-sm sm:flex"><LayoutDashboard className="h-4 w-4" />Board</Link>
           <button aria-label="Sign out" onClick={async () => { await api("/api/auth/logout", { body: {} }); router.push("/"); router.refresh(); }} className="grid h-10 w-10 place-items-center rounded-lg border border-line text-muted"><LogOut className="h-4 w-4" /></button></div>
@@ -79,7 +80,7 @@ export default function ResponderHome() {
             <AnimatePresence>
               {active.map((a) => { const i = inc(a.incidentId); if (!i) return null; const pending = a.status === "assigned" && !a.acceptedAt; return (
                 <motion.article key={a.id} layout initial={{ opacity: 0, y: 12, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }}
-                  className={cn("mb-4 overflow-hidden rounded-2xl border bg-card", pending ? "border-crit/50 shadow-[0_0_0_4px_rgba(255,71,87,.08)]" : "border-line")}>
+                  className={cn("mb-4 overflow-hidden rounded-2xl border bg-card", pending ? "border-crit/50 shadow-[0_0_0_4px_rgba(255,59,92,.08)]" : "border-line")}>
                   {pending && <p className="flex items-center gap-2 bg-crit px-4 py-2 text-sm font-semibold text-white"><span className="h-2 w-2 animate-ping rounded-full bg-white" />New assignment — please respond</p>}
                   <div className="space-y-3 p-4">
                     <div className="flex flex-wrap items-center gap-2"><span className="font-mono font-bold">{i.ref}</span><PriorityBadge priority={i.priority} urgency={i.urgency} /><CategoryChip category={i.category} /><Badge tone={STEP[a.status].tone as never}>{pending ? "Not accepted" : STEP[a.status].label}</Badge></div>

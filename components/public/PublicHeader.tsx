@@ -1,7 +1,7 @@
 "use client";
+import { LogoMark, Wordmark } from "@/components/Logo";
 import Link from "next/link";
 import { LogoLink } from "@/components/LogoLink";
-import { ShieldCheck } from "lucide-react";
 import { useT } from "@/lib/i18n/provider";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -13,8 +13,8 @@ export function PublicHeader() {
     <header className="sticky top-0 z-30 border-b border-line bg-bg/75 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4">
         <LogoLink href="/" className="flex items-center gap-2.5">
-          <span className="grid h-9 w-9 place-items-center rounded-lg bg-gradient-to-br from-brand to-[#2358c9] shadow-[0_6px_20px_-6px_rgba(10,162,194,.8)]"><ShieldCheck className="h-5 w-5 text-white" aria-hidden /></span>
-          <span className="text-[15px] font-bold tracking-wide">Sentinel</span>
+          <LogoMark size={38} className="drop-shadow-[0_6px_14px_rgba(244,93,14,.45)]" />
+          <Wordmark />
         </LogoLink>
         <nav className="flex items-center gap-1 text-sm">
           <Link href="/help" className="hidden rounded-lg px-3 py-2 text-muted transition hover:bg-fg/5 hover:text-fg sm:block">{t("help.nav")}</Link>

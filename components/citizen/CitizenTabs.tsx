@@ -27,7 +27,7 @@ export function CitizenTabs() {
           const on = path === tb.href;
           return tb.primary ? (
             <Link key={tb.href} href={tb.href} aria-label={tb.label} className="flex flex-col items-center justify-center">
-              <span className="-mt-6 grid h-14 w-14 place-items-center rounded-full bg-crit text-white shadow-[0_10px_24px_-8px_rgba(255,71,87,.9)] ring-4 ring-bg active:scale-95"><tb.icon className="h-6 w-6" /></span>
+              <span className="-mt-6 grid h-14 w-14 place-items-center rounded-full bg-crit text-white shadow-[0_10px_24px_-8px_rgba(255,59,92,.9)] ring-4 ring-bg active:scale-95"><tb.icon className="h-6 w-6" /></span>
               <span className="mt-0.5 text-[10px] font-medium text-crit">{tb.label}</span>
             </Link>
           ) : (

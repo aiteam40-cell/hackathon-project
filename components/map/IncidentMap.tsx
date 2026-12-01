@@ -60,19 +60,19 @@ export default function IncidentMap({ incidents, resources = [], assignments = [
       for (const [t, v] of Object.entries(RESOURCE_TYPES)) m.addImage(`res-${t}`, resIcon(v.color));
       const empty = { type: "FeatureCollection" as const, features: [] };
       m.addSource("areas", { type: "geojson", data: empty });
-      m.addLayer({ id: "areas-fill", type: "fill", source: "areas", paint: { "fill-color": ["match", ["get", "status"], "confirmed", "#FF4757", "#FFB547"], "fill-opacity": 0.22 } });
-      m.addLayer({ id: "areas-line", type: "line", source: "areas", paint: { "line-color": ["match", ["get", "status"], "confirmed", "#FF4757", "#FFB547"], "line-width": 3, "line-dasharray": [3, 2] } });
+      m.addLayer({ id: "areas-fill", type: "fill", source: "areas", paint: { "fill-color": ["match", ["get", "status"], "confirmed", "#FF4757", "#fbbf24"], "fill-opacity": 0.22 } });
+      m.addLayer({ id: "areas-line", type: "line", source: "areas", paint: { "line-color": ["match", ["get", "status"], "confirmed", "#FF4757", "#fbbf24"], "line-width": 3, "line-dasharray": [3, 2] } });
       m.addLayer({ id: "areas-label", type: "symbol", source: "areas", layout: { "text-field": ["get", "label"], "text-font": ["Noto Sans Regular"], "text-size": 12, "text-transform": "uppercase", "text-letter-spacing": 0.08, "symbol-placement": "line", "text-offset": [0, -0.8] }, paint: { "text-color": ["match", ["get", "status"], "confirmed", "#FF7B88", "#FFC56B"], "text-halo-color": "rgba(0,0,0,.6)", "text-halo-width": 1.2 } });
       m.addSource("routes", { type: "geojson", data: empty });
-      m.addLayer({ id: "routes", type: "line", source: "routes", paint: { "line-color": "#0aa2c2", "line-width": 2, "line-dasharray": [2, 2], "line-opacity": 0.8 } });
+      m.addLayer({ id: "routes", type: "line", source: "routes", paint: { "line-color": "#f45d0e", "line-width": 2, "line-dasharray": [2, 2], "line-opacity": 0.8 } });
       m.addSource("heat", { type: "geojson", data: empty });
       m.addLayer({ id: "heat", type: "heatmap", source: "heat", layout: { visibility: "none" }, paint: {
         "heatmap-weight": ["get", "w"], "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 9, 1.4, 14, 3], "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 9, 30, 14, 64], "heatmap-opacity": 0.9,
-        "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(10,162,194,0)", 0.2, "rgba(10,162,194,0.45)", 0.45, "rgba(37,201,149,0.65)", 0.7, "rgba(255,181,71,0.8)", 1, "rgba(255,71,87,0.95)"] } });
+        "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(244,93,14,0)", 0.2, "rgba(244,93,14,0.45)", 0.45, "rgba(37,201,149,0.65)", 0.7, "rgba(255,181,71,0.8)", 1, "rgba(255,59,92,0.95)"] } });
       m.addSource("incidents", { type: "geojson", data: empty, cluster: true, clusterRadius: 44, clusterMaxZoom: 13 });
-      m.addLayer({ id: "clusters", type: "circle", source: "incidents", filter: ["has", "point_count"], paint: { "circle-color": "#172338", "circle-stroke-color": "#0aa2c2", "circle-stroke-width": 2, "circle-radius": ["step", ["get", "point_count"], 16, 5, 20, 15, 26] } });
+      m.addLayer({ id: "clusters", type: "circle", source: "incidents", filter: ["has", "point_count"], paint: { "circle-color": "#1a1614", "circle-stroke-color": "#f45d0e", "circle-stroke-width": 2, "circle-radius": ["step", ["get", "point_count"], 16, 5, 20, 15, 26] } });
       m.addLayer({ id: "cluster-count", type: "symbol", source: "incidents", filter: ["has", "point_count"], layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": ["Noto Sans Regular"], "text-size": 12 }, paint: { "text-color": "#F5F7FC" } });
-      m.addLayer({ id: "halo", type: "circle", source: "incidents", filter: ["all", ["!", ["has", "point_count"]], ["==", ["get", "pr"], "P0"]], paint: { "circle-radius": 20, "circle-color": "rgba(255,71,87,0.18)", "circle-stroke-color": "#FF4757", "circle-stroke-width": 1, "circle-stroke-opacity": 0.6 } });
+      m.addLayer({ id: "halo", type: "circle", source: "incidents", filter: ["all", ["!", ["has", "point_count"]], ["==", ["get", "pr"], "P0"]], paint: { "circle-radius": 20, "circle-color": "rgba(255,59,92,0.18)", "circle-stroke-color": "#FF4757", "circle-stroke-width": 1, "circle-stroke-opacity": 0.6 } });
       m.addLayer({ id: "points", type: "circle", source: "incidents", filter: ["!", ["has", "point_count"]], paint: { "circle-color": catMatch as never, "circle-radius": ["match", ["get", "pr"], "P0", 11, "P1", 9, "P2", 8, 7], "circle-stroke-color": "#fff", "circle-stroke-width": 2 } });
       m.addLayer({ id: "selected", type: "circle", source: "incidents", filter: ["==", ["get", "id"], ""], paint: { "circle-radius": 17, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#F5F7FC", "circle-stroke-width": 2.5 } });
       m.addSource("resources", { type: "geojson", data: empty });
@@ -88,7 +88,7 @@ export default function IncidentMap({ incidents, resources = [], assignments = [
     m.on("click", "resources", (e) => {
       const f = e.features?.[0]; if (!f) return; const p = f.properties!;
       new maplibregl.Popup({ closeButton: false, offset: 14 }).setLngLat((f.geometry as Point).coordinates as [number, number])
-        .setHTML(`<strong>${p.name}</strong><br/><span style="color:#91A0B8">${p.type} · ${p.status}</span><br/><span style="color:#FFB547;font-size:10px">POSITION SIMULATED (DEMO)</span>`).addTo(m);
+        .setHTML(`<strong>${p.name}</strong><br/><span style="color:#91A0B8">${p.type} · ${p.status}</span><br/><span style="color:#fbbf24;font-size:10px">POSITION SIMULATED (DEMO)</span>`).addTo(m);
     });
     for (const l of ["points", "clusters", "resources"]) { m.on("mouseenter", l, () => (m.getCanvas().style.cursor = "pointer")); m.on("mouseleave", l, () => (m.getCanvas().style.cursor = "")); }
     map.current = m;

@@ -116,7 +116,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
       <button className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-line text-muted lg:hidden" onClick={onMenu} aria-label="Open navigation"><Menu className="h-5 w-5" /></button>
       <div className="shrink-0 lg:hidden"><Brand compact /></div>
       <SearchBox />
-      <button onClick={() => askAI()} className="flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-gradient-to-br from-brand to-[#2f6bff] px-3 text-sm font-semibold text-white shadow-[0_8px_20px_-10px_rgba(91,61,214,.9)] active:scale-95" aria-label="Ask AI (Ctrl+K)"><Sparkles className="h-4 w-4" /><span className="hidden md:inline">Ask AI</span></button>
+      <button onClick={() => askAI()} className="flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-gradient-to-br from-brand to-[#e11d74] px-3 text-sm font-semibold text-white shadow-[0_8px_20px_-10px_rgba(244,93,14,.55)] active:scale-95" aria-label="Ask AI (Ctrl+K)"><Sparkles className="h-4 w-4" /><span className="hidden md:inline">Ask AI</span></button>
       <div className="ml-auto flex items-center gap-2">
         <span className="hidden items-center gap-1.5 rounded-full border border-line bg-bg2 px-3 py-1.5 text-xs text-muted xl:inline-flex"><MapPin className="h-3.5 w-3.5 text-brand" aria-hidden />{BENGALURU.name}</span>
         <ConnectionPill />

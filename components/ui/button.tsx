@@ -8,11 +8,11 @@ const button = cva(
   {
     variants: {
       variant: {
-        primary: "bg-brand text-white shadow-[0_4px_16px_-4px_rgba(10,162,194,.6)] hover:brightness-110",
+        primary: "bg-brand text-white shadow-[0_4px_16px_-4px_rgba(244,93,14,.6)] hover:brightness-110",
         secondary: "bg-elev text-fg border border-line hover:border-fg/25 hover:bg-fg/5",
         outline: "border border-line text-fg hover:bg-fg/5",
         ghost: "text-muted hover:text-fg hover:bg-fg/5",
-        danger: "bg-crit text-white shadow-[0_4px_16px_-4px_rgba(255,71,87,.6)] hover:brightness-110",
+        danger: "bg-crit text-white shadow-[0_4px_16px_-4px_rgba(255,59,92,.6)] hover:brightness-110",
         success: "bg-ok text-white hover:brightness-110 dark:text-[#04281d]",
       },
       size: { sm: "h-8 px-3 text-xs", md: "h-10 px-4 text-sm", lg: "h-12 px-6 text-base", icon: "h-10 w-10" },

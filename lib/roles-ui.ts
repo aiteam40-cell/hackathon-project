@@ -6,12 +6,12 @@ import type { Role } from "./types";
  */
 export interface RoleUI { name: string; tagline: string; accent: string; accentSoft: string; home: string; main: string[] }
 export const ROLE_UI: Partial<Record<Role, RoleUI>> = {
-  dispatcher: { name: "Dispatch Console", tagline: "Triage, assign and coordinate", accent: "#3b82f6", accentSoft: "rgba(59,130,246,.14)", home: "/command-center",
+  dispatcher: { name: "Dispatch Console", tagline: "Triage, assign and coordinate", accent: "#f45d0e", accentSoft: "rgba(244,93,14,.14)", home: "/command-center",
     main: ["/command-center", "/incidents", "/dispatch", "/map", "/volunteers", "/teams", "/supplies"] },
-  responder: { name: "Field Unit", tagline: "Your assignments, on the move", accent: "#10b981", accentSoft: "rgba(16,185,129,.14)", home: "/responder",
+  responder: { name: "Field Unit", tagline: "Your assignments, on the move", accent: "#14b8a6", accentSoft: "rgba(20,184,166,.14)", home: "/responder",
     main: ["/responder", "/map", "/incidents", "/supplies"] },
-  volunteer: { name: "Volunteer Hub", tagline: "Help your neighbours, safely", accent: "#f59e0b", accentSoft: "rgba(245,158,11,.14)", home: "/volunteer", main: ["/volunteer"] },
-  admin: { name: "Admin Control", tagline: "People, verification and oversight", accent: "#8b5cf6", accentSoft: "rgba(139,92,246,.14)", home: "/admin",
+  volunteer: { name: "Volunteer Hub", tagline: "Help your neighbours, safely", accent: "#eab308", accentSoft: "rgba(234,179,8,.14)", home: "/volunteer", main: ["/volunteer"] },
+  admin: { name: "Admin Control", tagline: "People, verification and oversight", accent: "#d946ef", accentSoft: "rgba(217,70,239,.14)", home: "/admin",
     main: ["/admin", "/command-center", "/users", "/volunteers", "/analytics", "/activity", "/settings"] },
 };
 export const roleHome = (r: Role) => (r === "volunteer" ? "/volunteer" : ROLE_UI[r]?.home ?? "/command-center");

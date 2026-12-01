@@ -122,7 +122,7 @@ export function CitizenAssistant({ compact = false }: { compact?: boolean }) {
         <AnimatePresence initial={false}>
           {msgs.map((m) => (
             <motion.div key={m.id} initial={{ opacity: 0, y: 8, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.22 }} className={cn("flex gap-2", m.from === "user" && "justify-end")}>
-              {m.from === "bot" && <span className="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand to-[#2f6bff] text-white"><Bot className="h-4 w-4" /></span>}
+              {m.from === "bot" && <span className="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand to-[#e11d74] text-white"><Bot className="h-4 w-4" /></span>}
               <div className={cn("max-w-[85%] space-y-2", m.from === "user" && "items-end")}>
                 <p className={cn("whitespace-pre-line rounded-2xl px-4 py-2.5 text-[15px] leading-relaxed", m.from === "user" ? "rounded-br-md bg-brand text-white" : "rounded-bl-md border border-line bg-card")}>{m.text}</p>
                 {m.from === "bot" && <BotExtras m={m} onChip={chip} onSend={send} onDetails={() => { setAwaiting("details"); bot({ text: t("ca.askDetails") }); }} busy={busy} loc={loc} />}

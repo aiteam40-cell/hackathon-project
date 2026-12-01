@@ -1,8 +1,9 @@
 "use client";
+import { LogoMark, Wordmark } from "@/components/Logo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, CheckCircle2, Navigation, BadgeCheck, Bell, ClipboardList, History, LogOut, MapPin, ShieldAlert, ShieldCheck, Siren, UserCog } from "lucide-react";
+import { Check, CheckCircle2, Navigation, BadgeCheck, Bell, ClipboardList, History, LogOut, MapPin, ShieldAlert, ShieldCheck, UserCog } from "lucide-react";
 import { MotionConfig } from "motion/react";
 import { LogoLink } from "@/components/LogoLink";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
@@ -41,7 +42,7 @@ export default function VolunteerHome() {
   return (
     <MotionConfig reducedMotion="user">
       <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-line bg-bg/85 px-4 backdrop-blur-md lg:px-8">
-        <LogoLink href="/volunteer" className="flex items-center gap-2.5 text-[15px] font-bold tracking-wide"><span className="grid h-9 w-9 place-items-center rounded-lg bg-brand"><Siren className="h-5 w-5 text-white" /></span><span className="leading-tight">Sentinel<span className="block whitespace-nowrap text-[10px] font-semibold uppercase tracking-[.14em] text-brand">Volunteer Hub</span></span></LogoLink>
+        <LogoLink href="/volunteer" className="flex items-center gap-2.5 text-[15px] font-bold tracking-wide"><LogoMark size={38} /><Wordmark sub="Volunteer Hub" /></LogoLink>
         <div className="flex items-center gap-1.5"><LanguageSwitcher compact /><A11yMenu /><span className="hidden sm:contents"><ThemeToggle /><Badge tone={live ? "green" : "amber"}>{live ? "Live" : "Reconnecting"}</Badge></span><Button size="sm" variant="ghost" aria-label="Sign out" onClick={async () => { await api("/api/auth/logout", { body: {} }); router.push("/"); router.refresh(); }}><LogOut className="h-4 w-4" /><span className="hidden sm:inline">Sign out</span></Button></div>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-6 pb-20">
@@ -102,7 +103,7 @@ function TaskRow({ t, actions, note }: { t: Task; actions?: React.ReactNode; not
     <li className={cn("flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between", !t.eligible && t.status === "open" && "opacity-70")}>
       <div className="min-w-0 flex-1 space-y-1.5"><div className="flex flex-wrap items-center gap-2"><span className="font-mono text-xs font-semibold">{t.incident.ref}</span><PriorityBadge priority={t.incident.priority} urgency={t.incident.urgency} />{t.risk === "high" && <Badge tone="red">High risk</Badge>}<Badge tone={t.status === "completed" ? "green" : t.status === "open" ? "neutral" : t.status === "offered" ? "amber" : "blue"}>{({ open: "Open", offered: "Asked to help", accepted: "Accepted", declined: "Declined", in_progress: "En route", on_scene: "On scene", completed: "Resolved" } as Record<string, string>)[t.status]}</Badge></div>
         <p className="text-sm">{t.title}</p><div className="flex flex-wrap items-center gap-3 text-xs text-muted"><CategoryChip category={t.incident.category} /><span>{t.incident.locality} · ~{t.incident.distanceKm} km</span><span>Needs: {t.requiredSkill}</span></div>
-        {t.status !== "completed" && <p className="flex items-start gap-1.5 rounded-lg bg-[#f59e0b]/10 px-2.5 py-1.5 text-[11px] text-fg"><ShieldCheck className="mt-px h-3.5 w-3.5 shrink-0 text-[#f59e0b]" /><span><b>AI safety brief:</b> {VOL_SAFETY[t.incident.category] ?? VOL_SAFETY.other}{t.risk === "high" ? " High-risk task — wait for professional responders before entering." : ""}</span></p>}
+        {t.status !== "completed" && <p className="flex items-start gap-1.5 rounded-lg bg-[#eab308]/10 px-2.5 py-1.5 text-[11px] text-fg"><ShieldCheck className="mt-px h-3.5 w-3.5 shrink-0 text-[#eab308]" /><span><b>AI safety brief:</b> {VOL_SAFETY[t.incident.category] ?? VOL_SAFETY.other}{t.risk === "high" ? " High-risk task — wait for professional responders before entering." : ""}</span></p>}
         {!t.eligible && t.ineligibleReason && <p className="text-[11px] text-warn">{t.ineligibleReason}</p>}{note && <p className="text-xs text-muted">“{note}”</p>}</div>
       {actions && <div className="flex gap-2 [&>button]:flex-1 sm:[&>button]:flex-none">{actions}</div>}
     </li>

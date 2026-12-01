@@ -14,9 +14,9 @@ import { prefersReducedMotion } from "@/lib/a11y";
  */
 const STEPS: { title: Key; body: Key; icon: typeof Mic; color: string }[] = [
   { title: "home.how1", body: "home.how1d", icon: Mic, color: "#FF4757" },
-  { title: "home.how2", body: "home.how2d", icon: Brain, color: "#0aa2c2" },
-  { title: "feat.4.t", body: "feat.4.b", icon: MapPin, color: "#FFB547" },
-  { title: "home.how3", body: "home.how3d", icon: HandHelping, color: "#25C995" },
+  { title: "home.how2", body: "home.how2d", icon: Brain, color: "#f45d0e" },
+  { title: "feat.4.t", body: "feat.4.b", icon: MapPin, color: "#fbbf24" },
+  { title: "home.how3", body: "home.how3d", icon: HandHelping, color: "#34d399" },
 ];
 const GAP = 78; // px between layers when fully exploded
 
