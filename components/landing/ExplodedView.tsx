@@ -112,7 +112,7 @@ function MapPlate() {
 function VolunteerPlate() {
   return (
     <div className="flex h-full flex-col justify-between">
-      <div className="flex items-center gap-2"><span className="grid h-9 w-9 place-items-center rounded-full bg-ok/20 font-bold text-ok">A</span><span><span className="block text-sm font-semibold">Ananya</span><span className="block text-[11px] text-muted">First aid · 0.7 km</span></span></div>
+      <div className="flex items-center gap-2"><span className="grid h-9 w-9 place-items-center rounded-full bg-ok/20 font-bold text-ok">A</span><span><span className="block text-sm font-semibold">Akansha</span><span className="block text-[11px] text-muted">First aid · 0.7 km</span></span></div>
       <div className="flex gap-1.5 text-[10px]"><span className="flex items-center gap-1 rounded-full bg-ok/15 px-2 py-0.5 text-ok"><Check className="h-3 w-3" />Accepted</span><span className="flex items-center gap-1 rounded-full bg-brand/15 px-2 py-0.5 text-brand"><Navigation className="h-3 w-3" />En route</span></div>
     </div>
   );
