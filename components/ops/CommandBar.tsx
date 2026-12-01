@@ -36,12 +36,12 @@ export function CommandBar() {
 
   return (
     <motion.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="relative mb-5 overflow-hidden rounded-2xl p-[1.5px]" aria-label="AI Command Bar">
-      <span aria-hidden className="absolute inset-0 rounded-2xl bg-gradient-to-r from-brand via-[#7c5cff] to-crit opacity-80" />
+      <span aria-hidden className="absolute inset-0 rounded-2xl bg-gradient-to-r from-brand via-[#2f6bff] to-crit opacity-80" />
       <div className="relative rounded-[15px] bg-card p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="relative grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand to-[#7c5cff] text-white"><span className="absolute inset-0 animate-ping rounded-xl bg-[#7c5cff]/30 [animation-duration:3s]" /><Sparkles className="relative h-5 w-5" /></span>
+          <span className="relative grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand to-[#2f6bff] text-white"><span className="absolute inset-0 animate-ping rounded-xl bg-[#2f6bff]/30 [animation-duration:3s]" /><Sparkles className="relative h-5 w-5" /></span>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold">RESQ AI · Command Copilot</p>
+            <p className="text-sm font-semibold">Sentinel AI · Command Copilot</p>
             <p className="text-xs text-muted">Live briefing from the board. Ask anything or give a command — you confirm every action.</p>
           </div>
           <kbd className="hidden rounded-md border border-line px-2 py-1 text-[11px] text-muted sm:block">⌘K</kbd>
@@ -66,7 +66,7 @@ export function CommandBar() {
             <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Ask the AI or give a command" placeholder={isDispatcher ? 'Ask or command — e.g. "assign best unit to RQ-1030" or "who should I send to RQ-1027?"' : "Ask about the live situation…"}
               className="h-12 w-full rounded-xl border border-line bg-bg2 pl-10 pr-3 text-sm placeholder:text-muted/70 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30" />
           </div>
-          <button type="submit" aria-label="Ask" className="grid h-12 w-12 place-items-center rounded-xl bg-gradient-to-br from-brand to-[#7c5cff] text-white active:scale-95"><ArrowUp className="h-5 w-5" /></button>
+          <button type="submit" aria-label="Ask" className="grid h-12 w-12 place-items-center rounded-xl bg-gradient-to-br from-brand to-[#2f6bff] text-white active:scale-95"><ArrowUp className="h-5 w-5" /></button>
         </form>
         <div className="mt-3 flex flex-wrap gap-1.5">
           {isDispatcher && <Chip act onClick={() => window.dispatchEvent(new Event("resq:optimize"))} icon={Wand2}>Plan all dispatches (AI Optimizer)</Chip>}

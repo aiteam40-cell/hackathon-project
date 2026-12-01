@@ -16,7 +16,7 @@ function Stat({ value, label, suffix = "", decimals = 0, i }: { value: number | 
   );
 }
 
-/** Real, aggregate numbers from the (demo) system — a quiet proof that RESQ is live, not a brochure. */
+/** Real, aggregate numbers from the (demo) system — a quiet proof that Sentinel is live, not a brochure. */
 export function LiveStrip() {
   const { t } = useT();
   const s = usePublicStatus();

@@ -41,7 +41,7 @@ export default function VolunteerHome() {
   return (
     <MotionConfig reducedMotion="user">
       <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-line bg-bg/85 px-4 backdrop-blur-md lg:px-8">
-        <LogoLink href="/volunteer" className="flex items-center gap-2.5 text-[15px] font-bold tracking-wide"><span className="grid h-9 w-9 place-items-center rounded-lg bg-brand"><Siren className="h-5 w-5 text-white" /></span><span className="leading-tight">RESQ<span className="block whitespace-nowrap text-[10px] font-semibold uppercase tracking-[.14em] text-brand">Volunteer Hub</span></span></LogoLink>
+        <LogoLink href="/volunteer" className="flex items-center gap-2.5 text-[15px] font-bold tracking-wide"><span className="grid h-9 w-9 place-items-center rounded-lg bg-brand"><Siren className="h-5 w-5 text-white" /></span><span className="leading-tight">Sentinel<span className="block whitespace-nowrap text-[10px] font-semibold uppercase tracking-[.14em] text-brand">Volunteer Hub</span></span></LogoLink>
         <div className="flex items-center gap-1.5"><LanguageSwitcher compact /><A11yMenu /><span className="hidden sm:contents"><ThemeToggle /><Badge tone={live ? "green" : "amber"}>{live ? "Live" : "Reconnecting"}</Badge></span><Button size="sm" variant="ghost" aria-label="Sign out" onClick={async () => { await api("/api/auth/logout", { body: {} }); router.push("/"); router.refresh(); }}><LogOut className="h-4 w-4" /><span className="hidden sm:inline">Sign out</span></Button></div>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-6 pb-20">

@@ -56,7 +56,7 @@ export const GUIDES: Guide[] = [
     dont: { en: ["Don't go back inside.", "Don't throw water on electrical or oil fires."], hi: ["वापस अंदर न जाएं।", "बिजली या तेल की आग पर पानी न डालें।"] },
   },
   {
-    slug: "flood", category: "flood", icon: "Waves", color: "#4389FF", call: ["112", "1077"],
+    slug: "flood", category: "flood", icon: "Waves", color: "#0aa2c2", call: ["112", "1077"],
     title: { en: "Flooding", hi: "बाढ़" },
     when: { en: "Rising water, waterlogging", hi: "बढ़ता पानी, जलभराव" },
     steps: {
@@ -90,8 +90,8 @@ export const GUIDES: Guide[] = [
     title: { en: "You feel unsafe", hi: "आप असुरक्षित महसूस कर रहे हैं" },
     when: { en: "Threat, harassment, crime in progress", hi: "धमकी, उत्पीड़न, हो रहा अपराध" },
     steps: {
-      en: ["Get to a safe, well-lit public place if you can.", "Call 112. Women can also call 1091.", "If you can't talk safely, use RESQ's silent SOS to send your location without speaking.", "Don't confront anyone — your safety comes first.", "Only when safe, note details such as a vehicle number or what people looked like."],
-      hi: ["हो सके तो किसी सुरक्षित, रोशनी वाली सार्वजनिक जगह पर जाएं।", "112 पर कॉल करें। महिलाएं 1091 पर भी कॉल कर सकती हैं।", "अगर सुरक्षित रूप से बात नहीं कर सकते, तो RESQ के साइलेंट SOS से बिना बोले अपनी लोकेशन भेजें।", "किसी से न उलझें — आपकी सुरक्षा सबसे पहले है।", "सुरक्षित होने पर ही गाड़ी का नंबर या लोगों का हुलिया नोट करें।"],
+      en: ["Get to a safe, well-lit public place if you can.", "Call 112. Women can also call 1091.", "If you can't talk safely, use Sentinel's silent SOS to send your location without speaking.", "Don't confront anyone — your safety comes first.", "Only when safe, note details such as a vehicle number or what people looked like."],
+      hi: ["हो सके तो किसी सुरक्षित, रोशनी वाली सार्वजनिक जगह पर जाएं।", "112 पर कॉल करें। महिलाएं 1091 पर भी कॉल कर सकती हैं।", "अगर सुरक्षित रूप से बात नहीं कर सकते, तो Sentinel के साइलेंट SOS से बिना बोले अपनी लोकेशन भेजें।", "किसी से न उलझें — आपकी सुरक्षा सबसे पहले है।", "सुरक्षित होने पर ही गाड़ी का नंबर या लोगों का हुलिया नोट करें।"],
     },
     dont: { en: ["Don't share your live location publicly on social media."], hi: ["अपनी लाइव लोकेशन सोशल मीडिया पर सार्वजनिक न करें।"] },
   },

@@ -15,7 +15,7 @@ import { AreaAlerts } from "@/components/public/AreaAlerts";
 const ease = [0.22, 1, 0.36, 1] as const;
 
 const ROLES_SHOW = [
-  { who: "Citizen", name: "RESQ Help", accent: "#ff4757", icon: Siren, ai: ["Report by voice in 7 languages", "AI chat for first aid while you wait", "Live tracking of your request"] },
+  { who: "Citizen", name: "Sentinel Help", accent: "#ff4757", icon: Siren, ai: ["Report by voice in 7 languages", "AI chat for first aid while you wait", "Live tracking of your request"] },
   { who: "Dispatcher", name: "Dispatch Console", accent: "#3b82f6", icon: Headset, ai: ["AI triage: urgency 1–10 + reasons", "Dispatch Optimizer plans every unit", "Caller Script & Case Recall"] },
   { who: "Responder", name: "Field Unit", accent: "#10b981", icon: Ambulance, ai: ["Hazard Scanner with PPE checklist", "Accept, navigate, report in one tap", "Live chat with dispatch"] },
   { who: "Volunteer", name: "Volunteer Hub", accent: "#f59e0b", icon: HandHeart, ai: ["AI matches you by skill & distance", "Nearby tasks you can accept", "AI safety brief on every task"] },
@@ -50,7 +50,7 @@ export function Chooser() {
         <div aria-hidden className="aurora"><span /><span /><span /></div>
         <ParticleField scatter={heroOut} className="pointer-events-none absolute left-1/2 top-[-5rem] h-[calc(100%+9rem)] w-screen -translate-x-1/2" />
         <motion.div style={{ y: heroY }} className="relative">
-          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center text-xs font-semibold uppercase tracking-[.2em] text-muted">RESQ · AI emergency response</motion.p>
+          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center text-xs font-semibold uppercase tracking-[.2em] text-muted">Sentinel · AI emergency response</motion.p>
           <motion.h1 initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease }} className="mt-3 text-balance text-center text-4xl font-bold tracking-tight sm:text-6xl">
             One platform. <span className="headline-grad">Every second counts.</span></motion.h1>
           <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.08, ease }} className="mx-auto mt-3 max-w-lg text-balance text-center text-muted">{t("home.pick")}</motion.p>
@@ -93,7 +93,7 @@ function Door({ href, icon, title, body, chips, tone, delay }: { href: string; i
   return (
     <motion.div initial={{ opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.5, delay, ease }} whileHover={{ y: -4 }}>
       <Link href={href} className={cn("group relative flex h-full flex-col overflow-hidden rounded-3xl p-6 text-white shadow-xl transition active:scale-[.98]",
-        tone === "crit" ? "bg-gradient-to-br from-[#ff5a6a] to-[#d81e3c] shadow-[0_24px_48px_-20px_rgba(255,71,87,.8)]" : "bg-gradient-to-br from-[#3b7bff] to-[#5b3dd6] shadow-[0_24px_48px_-20px_rgba(67,137,255,.8)]")}>
+        tone === "crit" ? "bg-gradient-to-br from-[#ff5a6a] to-[#d81e3c] shadow-[0_24px_48px_-20px_rgba(255,71,87,.8)]" : "bg-gradient-to-br from-[#0fb0d2] to-[#2753e0] shadow-[0_24px_48px_-20px_rgba(10,162,194,.8)]")}>
         <span aria-hidden className="sheen pointer-events-none absolute inset-0" />
         <span className="relative grid h-14 w-14 place-items-center rounded-2xl bg-white/20">{icon}</span>
         <span className="relative mt-5 flex items-center gap-2 text-2xl font-bold">{title}<ArrowRight className="h-5 w-5 transition group-hover:translate-x-1" /></span>

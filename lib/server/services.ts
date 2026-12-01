@@ -19,7 +19,7 @@ const id = () => randomUUID();
 const nowIso = () => new Date().toISOString();
 export type Actor = Pick<SessionUser, "name" | "role" | "id"> | { name: string; role: string; id: string };
 
-export const systemActor: Actor = { name: "RESQ System", role: "system", id: "system" };
+export const systemActor: Actor = { name: "Sentinel System", role: "system", id: "system" };
 
 export function timeline(incidentId: string, type: import("../types").TimelineEvent["type"], message: string, actor: string) {
   getDb().timeline.push({ id: id(), incidentId, type, message, actor, createdAt: nowIso() });
@@ -70,7 +70,7 @@ export function createIncident(input: ReportInput, ip: string) {
     if (a) a.incidentId = inc.id;
   }
   timeline(inc.id, "reported", `${sos ? "Silent SOS" : voice ? "Voice report" : "Report"} received via public form${inc.anonymous ? " (anonymous)" : ""}${input.lang && input.lang !== "en" ? ` · language: ${input.lang}` : ""}`, "Public reporter");
-  timeline(inc.id, "ai", `AI scored urgency ${analysis.urgency}/10 · ${CATEGORIES[inc.category].label} · needs ${analysis.teams.map((t) => RESOURCE_TYPES[t].label.toLowerCase()).join(", ") || "review"} (${Math.round(analysis.confidence * 100)}% confidence)`, "RESQ Intelligence");
+  timeline(inc.id, "ai", `AI scored urgency ${analysis.urgency}/10 · ${CATEGORIES[inc.category].label} · needs ${analysis.teams.map((t) => RESOURCE_TYPES[t].label.toLowerCase()).join(", ") || "review"} (${Math.round(analysis.confidence * 100)}% confidence)`, "Sentinel Intelligence");
 
   const actives = db.incidents.filter((o) => o.id !== inc.id && ACTIVE_STATUSES.includes(o.status));
   const dups = findDuplicates(inc, actives, db.settings);
@@ -81,7 +81,7 @@ export function createIncident(input: ReportInput, ip: string) {
     const older = db.incidents.find((x) => x.id === top.otherId)!;
     const pair = { id: id(), incidentId: inc.id, otherId: older.id, score: top.score, distanceM: top.distanceM, timeDiffMin: top.timeDiffMin, matches: top.matches, status: "pending" as const, createdAt: created };
     db.duplicates.push(pair);
-    mergePair(pair, inc, older, { name: "RESQ Intelligence", role: "system", id: "system" }, true);
+    mergePair(pair, inc, older, { name: "Sentinel Intelligence", role: "system", id: "system" }, true);
     notify({ audience: "ops", title: "Duplicate report merged", body: `${inc.ref} attached to ${older.ref} (${Math.round(top.score * 100)}% match) — split it if this is wrong`, level: "info", incidentId: older.id });
     audit({ name: "Public reporter", role: "reporter", id: "public" }, "incident.create", "incident", inc.ref, `Report submitted; auto-merged into ${older.ref}`);
     commit("incident:new", { incidentId: older.id, priority: older.priority });
@@ -90,8 +90,8 @@ export function createIncident(input: ReportInput, ip: string) {
   for (const d of dups) {
     db.duplicates.push({ id: id(), incidentId: inc.id, otherId: d.otherId, score: d.score, distanceM: d.distanceM, timeDiffMin: d.timeDiffMin, matches: d.matches, status: "pending", createdAt: created });
     const o = db.incidents.find((x) => x.id === d.otherId)!;
-    timeline(inc.id, "duplicate", `Possible duplicate of ${o.ref} (similarity ${Math.round(d.score * 100)}%) — awaiting human review`, "RESQ Intelligence");
-    timeline(o.id, "duplicate", `${inc.ref} may duplicate this incident (similarity ${Math.round(d.score * 100)}%)`, "RESQ Intelligence");
+    timeline(inc.id, "duplicate", `Possible duplicate of ${o.ref} (similarity ${Math.round(d.score * 100)}%) — awaiting human review`, "Sentinel Intelligence");
+    timeline(o.id, "duplicate", `${inc.ref} may duplicate this incident (similarity ${Math.round(d.score * 100)}%)`, "Sentinel Intelligence");
     notify({ audience: "ops", title: "Possible duplicate detected", body: `${inc.ref} may duplicate ${o.ref} — review required`, level: "warning", incidentId: inc.id });
   }
   notify({
@@ -113,7 +113,7 @@ async function upgradeAnalysis(incidentId: string) {
   if (!inc) return;
   const a = await analyze(toInput(inc), getDb().settings.aiMode);
   if (a.source !== "claude") return;
-  applyAnalysis(inc, a, { name: "RESQ Intelligence", role: "system", id: "system" });
+  applyAnalysis(inc, a, { name: "Sentinel Intelligence", role: "system", id: "system" });
   commit("incident:ai", { incidentId: inc.id });
 }
 
@@ -495,7 +495,7 @@ export function runEscalations(): number {
     if (waited < ESCALATION_SLA_MIN[inc.priority]) continue;
     inc.escalatedAt = nowIso(); n++;
     const mins = Math.round(waited);
-    timeline(inc.id, "escalation", `ESCALATED: ${inc.priority} incident has had no resource assigned for ${mins} min (SLA ${ESCALATION_SLA_MIN[inc.priority]} min)`, "RESQ Escalation");
+    timeline(inc.id, "escalation", `ESCALATED: ${inc.priority} incident has had no resource assigned for ${mins} min (SLA ${ESCALATION_SLA_MIN[inc.priority]} min)`, "Sentinel Escalation");
     notify({ audience: "dispatcher", title: "Escalation: unassigned incident", body: `${inc.ref} (${inc.priority}) · no resource assigned for ${mins} min`, level: "critical", incidentId: inc.id });
     audit(systemActor, "incident.escalate", "incident", inc.ref, `${inc.priority} unassigned ${mins} min`);
   }
@@ -506,7 +506,7 @@ export function runEscalations(): number {
     if (mins < ASSIGNMENT_ACCEPT_SLA_MIN) continue;
     a.escalatedAt = nowIso(); n++;
     const inc = db.incidents.find((i) => i.id === a.incidentId); const r = db.resources.find((x) => x.id === a.resourceId);
-    if (inc) timeline(inc.id, "escalation", `ESCALATED: ${r?.name ?? a.resourceId} has not accepted the assignment after ${Math.round(mins)} min`, "RESQ Escalation");
+    if (inc) timeline(inc.id, "escalation", `ESCALATED: ${r?.name ?? a.resourceId} has not accepted the assignment after ${Math.round(mins)} min`, "Sentinel Escalation");
     notify({ audience: "dispatcher", title: "Assignment not accepted", body: `${r?.name ?? a.resourceId} hasn't accepted ${inc?.ref ?? "an incident"} for ${Math.round(mins)} min — consider reassigning`, level: "critical", incidentId: a.incidentId });
   }
   for (const t of db.volunteerAssignments) {

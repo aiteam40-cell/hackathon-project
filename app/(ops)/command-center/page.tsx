@@ -209,10 +209,10 @@ export default function CommandCenter() {
       <Card>
         <CardHeader title={t("cc.respChart")} subtitle={t("cc.respChart.sub")} />
         <div className="h-56 p-4"><ResponsiveContainer width="100%" height="100%"><AreaChart data={respSeries}>
-          <defs><linearGradient id="rg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#4389FF" stopOpacity={0.45} /><stop offset="100%" stopColor="#4389FF" stopOpacity={0} /></linearGradient></defs>
+          <defs><linearGradient id="rg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#0aa2c2" stopOpacity={0.45} /><stop offset="100%" stopColor="#0aa2c2" stopOpacity={0} /></linearGradient></defs>
           <CartesianGrid stroke="color-mix(in srgb, var(--c-fg) 9%, transparent)" vertical={false} /><XAxis dataKey="day" tick={{ fill: "var(--c-muted)", fontSize: 11 }} tickLine={false} axisLine={false} /><YAxis tick={{ fill: "var(--c-muted)", fontSize: 11 }} tickLine={false} axisLine={false} width={28} />
           <Tooltip contentStyle={{ background: "var(--c-card)", border: "1px solid var(--c-line)", borderRadius: 10, fontSize: 12, color: "var(--c-fg)" }} formatter={(v) => [`${v} min`, "Avg response"]} />
-          <Area dataKey="minutes" stroke="#4389FF" strokeWidth={2} fill="url(#rg)" connectNulls /></AreaChart></ResponsiveContainer></div>
+          <Area dataKey="minutes" stroke="#0aa2c2" strokeWidth={2} fill="url(#rg)" connectNulls /></AreaChart></ResponsiveContainer></div>
         <p className="border-t border-line px-4 py-2 text-[11px] text-muted">Overall 7-day average: <b className="font-mono text-fg">{isFinite(m.avgResp) ? `${m.avgResp.toFixed(1)} min` : "—"}</b></p>
       </Card>
       </div></Collapsible>

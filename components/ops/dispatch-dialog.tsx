@@ -86,7 +86,7 @@ export function DispatchDialog({ incident, open, onClose, preselect }: { inciden
                   <span><b className="flex items-center gap-1 text-crit"><ShieldAlert className="h-3.5 w-3.5" />Critical (P0) — human confirmation required</b>I have reviewed the AI assessment ({Math.round(incident.aiConfidence * 100)}% confidence){incident.verification !== "verified" ? " and understand this report is not yet verified" : ""}, and I authorise this dispatch.</span>
                 </label>
               )}
-              <p className="mt-2 text-[11px] text-muted">Confirming records an assignment in RESQ and notifies the responder role. It does not contact any external emergency service.</p>
+              <p className="mt-2 text-[11px] text-muted">Confirming records an assignment in Sentinel and notifies the responder role. It does not contact any external emergency service.</p>
               <div className="mt-4 flex justify-end gap-2"><Button variant="ghost" onClick={onClose}>Cancel</Button><Button disabled={!pick || (critical && !confirmed)} loading={busy} onClick={confirmUnit}><Send className="h-4 w-4" />Confirm assignment</Button></div>
             </>
           ) : (

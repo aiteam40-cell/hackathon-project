@@ -87,7 +87,7 @@ export default function SuppliesPage() {
       body="Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY to .env.local, run the SQL in supabase/migrations and supabase/seed_supplies.sql, then restart the app." /></Card></Shell>);
   if (session === "checking") return <Shell><Skeleton className="h-28" /><Skeleton className="mt-4 h-96" /></Shell>;
   if (session === "none") return (
-    <Shell><Card className="p-6"><EmptyState icon={<LogIn className="h-5 w-5" />} title="Sign in with your RESQ account to see live inventory"
+    <Shell><Card className="p-6"><EmptyState icon={<LogIn className="h-5 w-5" />} title="Sign in with your Sentinel account to see live inventory"
       body={`You're using a demo account (${user.name}). Supplies are stored in Supabase and protected per user, so they need a real Supabase sign-in.`}
       action={<Link href="/login" className="inline-flex h-10 items-center rounded-lg bg-brand px-4 text-sm font-medium text-white">Go to sign in</Link>} /></Card></Shell>);
   if (err && !data) return <Shell><Card className="p-6"><EmptyState icon={<AlertTriangle className="h-5 w-5" />} title="Could not load supplies" body={err} action={<Button onClick={() => sb && load(sb)}>Retry</Button>} /></Card></Shell>;

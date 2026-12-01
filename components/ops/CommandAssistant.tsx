@@ -60,7 +60,7 @@ export function CommandAssistant() {
   return (
     <>
       <motion.button onClick={() => setOpen(true)} whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} aria-label="Open AI Command Assistant (Ctrl+K)"
-        className="ai-fab fixed right-4 z-40 flex items-center gap-2 rounded-full bg-gradient-to-br from-brand to-[#7c5cff] py-3 pl-3 pr-4 text-sm font-semibold text-white shadow-[0_14px_32px_-10px_rgba(91,61,214,.9)] bottom-[calc(5rem+var(--host-badge,0px))] lg:bottom-[calc(1.5rem+var(--host-badge,0px))]">
+        className="ai-fab fixed right-4 z-40 flex items-center gap-2 rounded-full bg-gradient-to-br from-brand to-[#2f6bff] py-3 pl-3 pr-4 text-sm font-semibold text-white shadow-[0_14px_32px_-10px_rgba(91,61,214,.9)] bottom-[calc(5rem+var(--host-badge,0px))] lg:bottom-[calc(1.5rem+var(--host-badge,0px))]">
         <span className="relative grid h-7 w-7 place-items-center rounded-full bg-white/20"><span className="absolute inset-0 animate-ping rounded-full bg-white/25 [animation-duration:3s]" /><Sparkles className="relative h-4 w-4" /></span>
         <span className="hidden sm:inline">Ask AI</span><kbd className="hidden rounded bg-white/20 px-1.5 text-[10px] lg:inline">⌘K</kbd>
       </motion.button>
@@ -72,14 +72,14 @@ export function CommandAssistant() {
             <motion.aside role="dialog" aria-label="AI Command Assistant" initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }} transition={{ type: "spring", stiffness: 380, damping: 38 }}
               className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-line bg-bg2 shadow-2xl">
               <header className="flex items-center gap-3 border-b border-line px-4 py-3">
-                <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-brand to-[#7c5cff] text-white"><Bot className="h-5 w-5" /></span>
+                <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-brand to-[#2f6bff] text-white"><Bot className="h-5 w-5" /></span>
                 <div className="flex-1"><p className="font-semibold leading-tight">AI Command Assistant</p><p className="text-[11px] text-muted">Reads the live board · suggests, never dispatches</p></div>
                 <button onClick={() => setOpen(false)} aria-label="Close" className="rounded-lg p-2 text-muted hover:bg-fg/5 hover:text-fg"><X className="h-5 w-5" /></button>
               </header>
               <div className="flex-1 space-y-4 overflow-y-auto p-4">
                 {turns.length === 0 && (
                   <div className="text-center">
-                    <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="mx-auto mt-6 grid h-16 w-16 place-items-center rounded-3xl bg-gradient-to-br from-brand to-[#7c5cff] text-white"><Sparkles className="h-8 w-8" /></motion.div>
+                    <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="mx-auto mt-6 grid h-16 w-16 place-items-center rounded-3xl bg-gradient-to-br from-brand to-[#2f6bff] text-white"><Sparkles className="h-8 w-8" /></motion.div>
                     <p className="mt-4 font-semibold">How can I help you coordinate?</p>
                     <p className="mt-1 text-sm text-muted">Ask about priorities, responders and hotspots — or give a command like <b className="text-fg">assign best unit to RQ-1030</b>. You confirm every action.</p>
                   </div>)}

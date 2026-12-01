@@ -6,7 +6,7 @@ export const CATEGORIES: Record<Category, { label: string; color: string; icon: 
   medical: { label: "Medical Emergency", color: "#FF6B81", icon: "HeartPulse" },
   fire: { label: "Fire", color: "#FF8A3D", icon: "Flame" },
   accident: { label: "Road Accident", color: "#FFB547", icon: "CarFront" },
-  flood: { label: "Flood", color: "#4389FF", icon: "Waves" },
+  flood: { label: "Flood", color: "#0aa2c2", icon: "Waves" },
   disaster: { label: "Natural Disaster", color: "#A78BFA", icon: "Mountain" },
   crime: { label: "Crime / Safety Threat", color: "#E879F9", icon: "ShieldAlert" },
   missing: { label: "Missing Person", color: "#2DD4BF", icon: "UserSearch" },
@@ -43,7 +43,7 @@ export const RESOURCE_TYPES: Record<ResourceType, { label: string; short: string
   ambulance: { label: "Ambulance", short: "AMB", icon: "Ambulance", color: "#FF6B81" },
   fire: { label: "Fire Response Unit", short: "FIRE", icon: "Flame", color: "#FF8A3D" },
   medical_volunteer: { label: "Medical Volunteers", short: "MED", icon: "Stethoscope", color: "#25C995" },
-  rescue: { label: "Rescue Team", short: "RSC", icon: "LifeBuoy", color: "#4389FF" },
+  rescue: { label: "Rescue Team", short: "RSC", icon: "LifeBuoy", color: "#0aa2c2" },
   relief: { label: "Disaster Relief Team", short: "REL", icon: "PackageOpen", color: "#A78BFA" },
   police: { label: "Police / Safety Team", short: "SAF", icon: "Shield", color: "#E879F9" },
 };

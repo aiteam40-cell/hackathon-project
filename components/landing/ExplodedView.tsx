@@ -8,13 +8,13 @@ import { cn } from "@/lib/utils";
 import { prefersReducedMotion } from "@/lib/a11y";
 
 /**
- * Scroll-driven "exploded view" of how a report flows through RESQ.
+ * Scroll-driven "exploded view" of how a report flows through Sentinel.
  * The stack starts flat and assembled, tilts into an isometric view, then separates into its four layers
  * while the legend highlights each step. With reduced motion it renders the final exploded state, static.
  */
 const STEPS: { title: Key; body: Key; icon: typeof Mic; color: string }[] = [
   { title: "home.how1", body: "home.how1d", icon: Mic, color: "#FF4757" },
-  { title: "home.how2", body: "home.how2d", icon: Brain, color: "#4389FF" },
+  { title: "home.how2", body: "home.how2d", icon: Brain, color: "#0aa2c2" },
   { title: "feat.4.t", body: "feat.4.b", icon: MapPin, color: "#FFB547" },
   { title: "home.how3", body: "home.how3d", icon: HandHelping, color: "#25C995" },
 ];
@@ -92,7 +92,7 @@ function VoicePlate() {
 function AiPlate() {
   return (
     <div className="flex h-full flex-col justify-between">
-      <div className="flex items-center gap-2 text-[11px] text-muted"><Brain className="h-3.5 w-3.5 text-brand" />RESQ AI</div>
+      <div className="flex items-center gap-2 text-[11px] text-muted"><Brain className="h-3.5 w-3.5 text-brand" />Sentinel AI</div>
       <div className="flex items-end justify-between"><span className="font-mono text-4xl font-bold text-crit">9<span className="text-base text-muted">/10</span></span>
         <span className="space-y-1 text-right text-[11px]"><span className="block rounded bg-warn/15 px-1.5 py-0.5 text-warn">Road accident</span><span className="block rounded bg-brand/15 px-1.5 py-0.5 text-brand">Ambulance</span></span></div>
       <div className="h-1.5 overflow-hidden rounded-full bg-elev"><div className="h-full w-[88%] rounded-full bg-brand" /></div>

@@ -4,7 +4,7 @@ import { useEffect } from "react";
 /**
  * Some free hosting plans (e.g. Netlify) overlay a small "Powered by" badge in the bottom-right corner.
  * We keep the badge (it's the host's attribution) but measure it and expose its height as --host-badge,
- * so RESQ's fixed bottom bars sit above it and nothing important is covered.
+ * so Sentinel's fixed bottom bars sit above it and nothing important is covered.
  */
 export function HostBadgeSpacer() {
   useEffect(() => {

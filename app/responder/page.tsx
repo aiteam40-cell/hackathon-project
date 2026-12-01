@@ -58,7 +58,7 @@ export default function ResponderHome() {
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-2 border-b border-line bg-bg/85 px-4 backdrop-blur-md">
-        <LogoLink href="/responder" className="flex items-center gap-2.5 font-bold"><span className="grid h-9 w-9 place-items-center rounded-lg bg-brand"><Siren className="h-5 w-5 text-white" /></span><span className="leading-tight">RESQ<span className="block text-[10px] font-semibold uppercase tracking-[.14em] text-brand">Field Unit</span></span></LogoLink>
+        <LogoLink href="/responder" className="flex items-center gap-2.5 font-bold"><span className="grid h-9 w-9 place-items-center rounded-lg bg-brand"><Siren className="h-5 w-5 text-white" /></span><span className="leading-tight">Sentinel<span className="block text-[10px] font-semibold uppercase tracking-[.14em] text-brand">Field Unit</span></span></LogoLink>
         <div className="flex items-center gap-1.5"><LanguageSwitcher compact /><A11yMenu /><span className="hidden sm:contents"><ThemeToggle /></span>
           <Link href="/command-center" aria-label="Command Center" className="hidden h-10 items-center gap-1.5 rounded-lg border border-line px-3 text-sm sm:flex"><LayoutDashboard className="h-4 w-4" />Board</Link>
           <button aria-label="Sign out" onClick={async () => { await api("/api/auth/logout", { body: {} }); router.push("/"); router.refresh(); }} className="grid h-10 w-10 place-items-center rounded-lg border border-line text-muted"><LogOut className="h-4 w-4" /></button></div>

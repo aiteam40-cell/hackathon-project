@@ -187,7 +187,7 @@ export function buildSeed(): Db {
       reporterName: a.reporter === "Anonymous" ? undefined : a.reporter, reporterContact: a.contact || undefined, createdAt: iso(created), updatedAt: iso(created), demo: true,
     };
     tl(inc.id, "reported", `Report received via public form (${a.reporter === "Anonymous" ? "anonymous" : "named reporter"})`, "Public reporter", created);
-    tl(inc.id, "ai", `Rule-based analysis: ${analysis.priority} (${Math.round(analysis.confidence * 100)}% confidence)`, "RESQ Intelligence", created + 5000);
+    tl(inc.id, "ai", `Rule-based analysis: ${analysis.priority} (${Math.round(analysis.confidence * 100)}% confidence)`, "Sentinel Intelligence", created + 5000);
     if (a.status !== "reported") tl(inc.id, "status", "Status changed to Triaged", "Arjun Rao", created + 4 * 60000);
     return inc;
   });
@@ -202,7 +202,7 @@ export function buildSeed(): Db {
     for (const d of findDuplicates(inc, earlier, db.settings)) {
       db.duplicates.push({ id: id(), incidentId: inc.id, otherId: d.otherId, score: d.score, distanceM: d.distanceM, timeDiffMin: d.timeDiffMin, matches: d.matches, status: "pending", createdAt: inc.createdAt });
       const o = db.incidents.find((x) => x.id === d.otherId)!;
-      tl(inc.id, "duplicate", `Possible duplicate of ${o.ref} (similarity ${Math.round(d.score * 100)}%) — awaiting human review`, "RESQ Intelligence", new Date(inc.createdAt).getTime() + 8000);
+      tl(inc.id, "duplicate", `Possible duplicate of ${o.ref} (similarity ${Math.round(d.score * 100)}%) — awaiting human review`, "Sentinel Intelligence", new Date(inc.createdAt).getTime() + 8000);
     }
   });
 

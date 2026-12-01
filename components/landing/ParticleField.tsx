@@ -20,7 +20,7 @@ export function ParticleField({ scatter, className }: { scatter?: MotionValue<nu
     const ctx = c.getContext("2d"); if (!ctx) return;
     const reduce = prefersReducedMotion();
     const css = getComputedStyle(document.documentElement);
-    const palette = [css.getPropertyValue("--c-brand").trim() || "#4389ff", css.getPropertyValue("--c-crit").trim() || "#ff4757", css.getPropertyValue("--c-muted").trim() || "#91a0b8"];
+    const palette = [css.getPropertyValue("--c-brand").trim() || "#0aa2c2", css.getPropertyValue("--c-crit").trim() || "#ff4757", css.getPropertyValue("--c-muted").trim() || "#91a0b8"];
 
     type P = { hx: number; hy: number; x: number; y: number; vx: number; vy: number; r: number; col: string; a: number; ph: number };
     let ps: P[] = []; let w = 0, h = 0, dpr = 1;

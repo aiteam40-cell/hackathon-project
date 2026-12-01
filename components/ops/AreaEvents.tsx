@@ -130,9 +130,9 @@ function ConfirmDialog({ c, onClose, onDone }: { c: AreaCluster; onClose: () => 
       <div className="space-y-3">
         <ul className="rounded-lg bg-bg2 p-3 text-xs text-muted">{c.evidence.slice(0, 4).map((e) => <li key={e}>• {e}</li>)}</ul>
         {c.caveats.length > 0 && <p className="rounded-lg border border-warn/30 bg-warn/8 p-3 text-xs text-warn">{c.caveats.join(" · ")}</p>}
-        <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#4389FF]" checked={checked} onChange={(e) => setChecked(e.target.checked)} />I have reviewed the evidence and the reports, and they describe the same situation.</label>
+        <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#0aa2c2]" checked={checked} onChange={(e) => setChecked(e.target.checked)} />I have reviewed the evidence and the reports, and they describe the same situation.</label>
         <Field label="How did you confirm it? (optional)"><Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Verified with the ward control room; two callers confirmed" /></Field>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-[#4389FF]" checked={pub} onChange={(e) => setPub(e.target.checked)} />Publish a public alert on the RESQ home page</label>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-[#0aa2c2]" checked={pub} onChange={(e) => setPub(e.target.checked)} />Publish a public alert on the Sentinel home page</label>
         {pub && <Field label="Public advisory" hint="Shown to everyone. No names, addresses or report details are published."><Textarea value={adv} onChange={(e) => setAdv(e.target.value)} /></Field>}
         {pub && <AdvisoryCheck text={adv} />}
         <div className="flex justify-end gap-2"><Button variant="ghost" onClick={onClose}>Cancel</Button>

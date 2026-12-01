@@ -6,7 +6,7 @@ import { A11Y_COOKIE, serializeA11y, type A11yPrefs } from "./a11y-const";
 const Ctx = createContext<{ prefs: A11yPrefs; update: (p: Partial<A11yPrefs>) => void }>({ prefs: { text: "md", contrast: false, motion: false }, update: () => {} });
 export const useA11y = () => useContext(Ctx);
 
-/** True when the user asked for less motion, either in the OS or in RESQ's own accessibility menu. */
+/** True when the user asked for less motion, either in the OS or in Sentinel's own accessibility menu. */
 export function prefersReducedMotion(): boolean {
   if (typeof window === "undefined") return false;
   return document.documentElement.dataset.motion === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches;

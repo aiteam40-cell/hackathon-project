@@ -159,7 +159,7 @@ export function handoverReport(s: OpsState, nowMs = Date.now()): string {
   const events = s.areaEvents.filter((e) => e.status === "confirmed");
   const time = new Date(nowMs).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
   return [
-    `**RESQ shift handover — ${time}**`,
+    `**Sentinel shift handover — ${time}**`,
     `Last 8 h: **${newOnes.length}** new incidents, **${resolved.length}** resolved. Now active: **${act.length}** (${act.filter((i) => urgencyOf(i) >= 8).length} critical).`,
     unassigned.length ? `**Needs an owner (${unassigned.length}):**\n${unassigned.slice(0, 6).map((i) => `• ${i.ref} — ${CATEGORIES[i.category].label}, ${i.locality}, urgency ${urgencyOf(i)}/10${i.escalatedAt ? ", ESCALATED" : ""}${i.inputMode === "sos" ? ", SILENT SOS" : ""}`).join("\n")}` : "**Every active incident has someone assigned.**",
     unacc.length ? `**Waiting for a unit to accept (${unacc.length}):** ${unacc.map((a) => `${s.resources.find((r) => r.id === a.resourceId)?.name} → ${s.incidents.find((i) => i.id === a.incidentId)?.ref}`).join(", ")}` : "",

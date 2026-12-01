@@ -106,7 +106,7 @@ export default function IncidentDetail() {
         <div role="alert" className="mb-4 flex items-start gap-2 rounded-lg border border-crit/30 bg-crit/8 px-4 py-3 text-sm"><Siren className="mt-0.5 h-4 w-4 shrink-0 text-crit" /><p><b className="text-crit">Silent SOS:</b> the reporter sent only their location because they could not talk. Don&apos;t call them back unless you know it is safe — send the nearest police or responder to the location.</p></div>
       )}
       {inc.escalatedAt && !closed && !data.assignments.some((a) => a.status !== "cancelled") && (
-        <div role="alert" className="mb-4 flex items-start gap-2 rounded-lg border border-crit/30 bg-crit/8 px-4 py-3 text-sm"><Siren className="mt-0.5 h-4 w-4 shrink-0 text-crit" /><p><b className="text-crit">Escalated:</b> this {inc.priority} incident passed its response target with no resource assigned. A coordinator must review and dispatch — RESQ never dispatches automatically.</p></div>
+        <div role="alert" className="mb-4 flex items-start gap-2 rounded-lg border border-crit/30 bg-crit/8 px-4 py-3 text-sm"><Siren className="mt-0.5 h-4 w-4 shrink-0 text-crit" /><p><b className="text-crit">Escalated:</b> this {inc.priority} incident passed its response target with no resource assigned. A coordinator must review and dispatch — Sentinel never dispatches automatically.</p></div>
       )}
       <div className="grid gap-4 xl:grid-cols-[1fr_400px]">
         <div className="space-y-4">
@@ -235,7 +235,7 @@ function PriorityDialog({ open, onClose, incidentId, current, onDone }: { open: 
     <Dialog open={open} onOpenChange={(o) => !o && onClose()} title="Change urgency score" description="Your score overrides the AI. A reason is required and recorded in the audit log.">
       <div className="space-y-4">
         <div><div className="mb-2 flex items-baseline justify-between"><span className="text-sm font-medium">Urgency</span><span className="font-mono text-2xl font-bold" style={{ color: URGENCY_COLOR(u) }}>{u}<span className="text-sm text-muted">/10</span> <span className="text-xs font-normal text-muted">{PRIORITIES[priorityFromUrgency(u)].short}</span></span></div>
-          <input type="range" min={1} max={10} step={1} value={u} onChange={(e) => setU(Number(e.target.value))} aria-label="Urgency score" className="w-full accent-[#4389FF]" />
+          <input type="range" min={1} max={10} step={1} value={u} onChange={(e) => setU(Number(e.target.value))} aria-label="Urgency score" className="w-full accent-[#0aa2c2]" />
           <div className="mt-1 flex justify-between text-[10px] text-muted"><span>1 · minor</span><span>AI said {current}</span><span>10 · life-threatening</span></div></div>
         <Field label="Reason" hint="At least 5 characters"><Textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Confirmed by caller: patient now unconscious" /></Field>
         <div className="flex justify-end gap-2"><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={busy} disabled={u === current || reason.trim().length < 5} onClick={async () => { setBusy(true); const ok = await act(() => api(`/api/incidents/${incidentId}/priority`, { body: { urgency: u, reason } }), "Urgency updated"); setBusy(false); if (ok) { onDone(); onClose(); setReason(""); } }}>Save score</Button></div></div>

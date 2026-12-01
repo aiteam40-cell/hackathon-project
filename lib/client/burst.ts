@@ -5,7 +5,7 @@ import { prefersReducedMotion } from "@/lib/a11y";
  * Celebratory particle burst ("explosion") from a point — used only for non-critical, positive actions
  * (task completed, incident resolved, order delivered). Skipped entirely when reduced motion is on.
  */
-export function burst(origin: { x: number; y: number } | HTMLElement | null, colors = ["#25C995", "#4389FF", "#FFB547", "#FF6B81", "#A78BFA"]) {
+export function burst(origin: { x: number; y: number } | HTMLElement | null, colors = ["#25C995", "#0aa2c2", "#FFB547", "#FF6B81", "#A78BFA"]) {
   if (typeof window === "undefined" || prefersReducedMotion() || !origin) return;
   const p = origin instanceof HTMLElement ? (() => { const r = origin.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })() : origin;
   const c = document.createElement("canvas");

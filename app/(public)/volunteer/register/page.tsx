@@ -18,7 +18,7 @@ type F = z.input<typeof volunteerRegisterSchema>;
 export default function Register() {
   const router = useRouter(); const [busy, setBusy] = useState(false);
   const { register, handleSubmit, control, formState: { errors } } = useForm<F>({ resolver: zodResolver(volunteerRegisterSchema), defaultValues: { name: "", email: "", phone: "", skills: [], certifications: [], serviceArea: SERVICE_AREAS[0], availability: "available", emergencyContact: "" } });
-  const submit = handleSubmit(async (v) => { setBusy(true); try { await api("/api/volunteer/register", { body: v }); toast.success("Welcome to RESQ! Your profile awaits verification."); router.push("/volunteer"); } catch (e) { toast.error((e as Error).message); setBusy(false); } });
+  const submit = handleSubmit(async (v) => { setBusy(true); try { await api("/api/volunteer/register", { body: v }); toast.success("Welcome to Sentinel! Your profile awaits verification."); router.push("/volunteer"); } catch (e) { toast.error((e as Error).message); setBusy(false); } });
   const chips = (name: "skills" | "certifications", list: string[]) => (
     <Controller control={control} name={name} render={({ field }) => (<div className="flex flex-wrap gap-1.5">{list.map((x) => { const on = (field.value as string[]).includes(x); return <button type="button" key={x} aria-pressed={on} onClick={() => field.onChange(on ? (field.value as string[]).filter((y) => y !== x) : [...(field.value as string[]), x])} className={cn("rounded-md border px-2.5 py-1.5 text-xs transition active:scale-[.96]", on ? "border-brand bg-brand/10" : "border-line text-muted hover:text-fg")}>{x}</button>; })}</div>)} />
   );

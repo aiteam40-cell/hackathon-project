@@ -8,7 +8,7 @@ export function LogoLink({ href, className, children, onNavigate }: { href: stri
   const path = usePathname();
   const el = useRef<HTMLAnchorElement>(null);
   return (
-    <Link ref={el} href={href} aria-label="RESQ home" className={`${className ?? ""} transition active:scale-[.96]`}
+    <Link ref={el} href={href} aria-label="Sentinel home" className={`${className ?? ""} transition active:scale-[.96]`}
       onClick={(e) => {
         onNavigate?.();
         if (path !== href) return;

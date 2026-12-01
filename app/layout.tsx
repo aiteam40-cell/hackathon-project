@@ -19,7 +19,7 @@ const taml = Noto_Sans_Tamil({ variable: "--font-taml", subsets: ["tamil"] });
 const telu = Noto_Sans_Telugu({ variable: "--font-telu", subsets: ["telugu"] });
 
 export const metadata: Metadata = {
-  title: "RESQ — Emergency Response Coordination",
+  title: "Sentinel — Emergency Response Coordination",
   description: "AI-assisted emergency incident coordination, dispatch and volunteer management. Demo environment.",
 };
 export const viewport: Viewport = { themeColor: "#f4f8fd", width: "device-width", initialScale: 1 };

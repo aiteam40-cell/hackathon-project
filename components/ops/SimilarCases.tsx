@@ -14,7 +14,7 @@ export function SimilarCases({ inc, incidents, assignments, resources }: { inc: 
   return (
     <div className="space-y-2">
       <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-brand"><History className="h-3.5 w-3.5" />AI Case Recall · similar past incidents</p>
-      {!cases.length ? <p className="text-xs text-muted">No closely matching resolved incidents yet. RESQ learns from every case you close.</p> : <>
+      {!cases.length ? <p className="text-xs text-muted">No closely matching resolved incidents yet. Sentinel learns from every case you close.</p> : <>
         {units.length > 0 && <p className="flex items-start gap-2 rounded-xl border border-brand/30 bg-brand/5 p-2.5 text-xs"><Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" /><span>Similar cases were handled with <b>{units.map((u) => RESOURCE_TYPES[u]?.label ?? u).join(" + ")}</b>. Median time to close: <b>{fmt(median(cases.map((c) => c.resolveMin)))}</b>.</span></p>}
         <ul className="space-y-2">
           {cases.map((c) => (
